@@ -161,6 +161,7 @@ data class ImageDetailsState(
     val image: ModelImage,
     val openSource: String,
     val isFavorite: Boolean,
+    val toolbarButtons: List<ImageDetailsAction.Button>,
     val actionButtons: List<ImageDetailsAction.Button>,
     val details: ModelImageDetails? = null,
     /** iOS `uiImage`: the photo's pixels, read once the view has shown it — only colorization
@@ -175,6 +176,7 @@ data class ImageDetailsState(
     val imageSaveCounts: Map<ColorizationState.Showing, Int> = emptyMap(),
     val loadingAnotherImage: Boolean = false,
     val mapOptionsPresented: Boolean = false,
+    val rainbowPlayed: Boolean = false,
     val fullscreenPresented: Boolean = false,
     val anotherImageModel: ImageDetailsModel? = null,
     /** iOS `comparisonDeps`: the comparison screen while it is up (M14). */
@@ -225,6 +227,8 @@ sealed interface ImageDetailsAction {
     data object Colorize : ImageDetailsAction
 
     data object DismissColorizationCheck : ImageDetailsAction
+
+    data object RainbowPlayed : ImageDetailsAction
 
     sealed interface ColorizationPicker : ImageDetailsAction {
         data object Present : ColorizationPicker
@@ -431,6 +435,9 @@ fun makeImageDetailsModel(
     // picker for when it is not. A caller that never colorizes (a reducer test) needs none of them.
     loadPixels: PixelLoader = { error("No pixel loader was injected") },
     colorizationModel: () -> ColorizationModel? = { null },
+    colorizationMark: (width: Int, height: Int) -> ArgbImage = { _, _ ->
+        error("No colorization mark was injected")
+    },
     makeColorizationPicker: (colorize: () -> Unit) -> ColorizationPickerModel = {
         error("No colorization picker factory was injected")
     },
@@ -445,18 +452,21 @@ fun makeImageDetailsModel(
                 image = modelImage,
                 openSource = openSource,
                 isFavorite = isFavorite(modelImage),
+                toolbarButtons =
+                    listOf(
+                        ImageDetailsAction.Button.Favorite,
+                        ImageDetailsAction.Button.SaveImage,
+                        ImageDetailsAction.Button.Share,
+                    ),
                 // A photo without coordinates (reached through a description link) has nowhere
                 // to show on the map, look at in Street View or route to.
                 actionButtons =
                     buildList {
-                        add(ImageDetailsAction.Button.Favorite)
                         add(ImageDetailsAction.Button.CompareCamera)
                         if (modelImage.coordinate != null) {
                             add(ImageDetailsAction.Button.CompareStreetView)
                             add(ImageDetailsAction.Button.ShowOnMap)
                         }
-                        add(ImageDetailsAction.Button.Share)
-                        add(ImageDetailsAction.Button.SaveImage)
                         add(ImageDetailsAction.Button.ViewOnWeb)
                         if (modelImage.coordinate != null) add(ImageDetailsAction.Button.Route)
                     },
@@ -531,7 +541,7 @@ fun makeImageDetailsModel(
                             )
                             state
                         } else {
-                            asyncEffect(colorizing(colorization.image, colorizer))
+                            asyncEffect(colorizing(colorization.image, colorizer, colorizationMark))
                             state.copy(
                                 colorizationState =
                                     ColorizationState.Colorizing(colorization.image),
@@ -573,6 +583,8 @@ fun makeImageDetailsModel(
                 }
 
             ImageDetailsAction.ColorizationPicker.Dismiss -> state.copy(colorizationPicker = null)
+
+            ImageDetailsAction.RainbowPlayed -> state.copy(rainbowPlayed = true)
 
             ImageDetailsAction.Closed -> {
                 asyncEffect(AsyncEffect.cancel(COLORIZATION_EFFECT_ID))
@@ -772,6 +784,7 @@ fun makeImageDetailsModel(
                         haptics = haptics,
                         loadPixels = loadPixels,
                         colorizationModel = colorizationModel,
+                        colorizationMark = colorizationMark,
                         makeColorizationPicker = makeColorizationPicker,
                         extractModelImage = extractModelImage,
                         scope = scope,
@@ -995,12 +1008,13 @@ private fun ImageDetailsState.checkingColorizationAvailability(
 private fun colorizing(
     image: WatermarkedImage,
     model: ColorizationModel,
+    mark: (width: Int, height: Int) -> ArgbImage,
 ): AsyncEffect<ImageDetailsAction> =
     AsyncEffect.perform(COLORIZATION_EFFECT_ID) { send ->
         try {
             val result = colorize(image.content, model)
             val stitched =
-                withContext(Dispatchers.Default) { image.withContent(result.image).stitched() }
+                withContext(Dispatchers.Default) { image.withContent(result.image).stitched(mark) }
             send(ImageDetailsAction.Internal.ColorizationCompleted(stitched, result.check))
         } catch (e: CancellationException) {
             throw e

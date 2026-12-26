@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ok">OK</string>
+    <string name="cancel">Annuller</string>
+    <string name="back">Tilbage</string>
+    <string name="copy_to_clipboard">Kopier til udklipsholder</string>
+    <string name="select_map_app">Vælg en kortapp til at finde ruten</string>
+    <string name="map_app_google">Google Maps</string>
+    <string name="map_app_yandex">Yandex Maps</string>
+    <string name="label_uploaded_by">uploadet af</string>
+    <string name="label_author">ophavsperson</string>
+    <string name="label_source">kilde</string>
+    <string name="label_address">adresse</string>
+    <string name="action_favorite">Favorit</string>
+    <string name="action_show_on_map">Vis på kort</string>
+    <string name="action_share">Del</string>
+    <string name="action_save_image">Gem billede</string>
+    <string name="action_view_on_web">Se på nettet</string>
+    <string name="action_find_route">Find rute</string>
+    <string name="list_favorites">Favoritter</string>
+    <string name="cluster">Klynge</string>
+    <string name="on_the_map">På kortet</string>
+    <string name="sidebar">Indholdsoversigt</string>
+    <string name="list_empty">Her er der ikke noget endnu</string>
+    <string name="image_kind_photos">Fotos</string>
+    <string name="image_kind_paintings">Malerier</string>
+    <string name="sorting">Sortering</string>
+    <string name="sort_date_ascending">Ældste først</string>
+    <string name="sort_date_descending">Nyeste først</string>
+    <string name="sort_shuffle">Tilfældig</string>
+    <string name="year_range">Årsinterval</string>
+    <string name="year_range_start">Startår</string>
+    <string name="year_range_end">Slutår</string>
+    <string name="search">Søg</string>
+    <string name="search_for_location">Søg efter et sted</string>
+    <string name="search_start_typing">Begynd at skrive</string>
+    <string name="search_insert_suggest">Indsæt i søgningen</string>
+    <string name="search_clear">Ryd</string>
+    <string name="go_to_settings">Åbn Indstillinger</string>
+    <string name="my_location">Min lokalitet</string>
+
+    <!-- M13: settings screen -->
+    <string name="settings">Indstillinger</string>
+    <string name="map">Kort</string>
+    <string name="settings_open_cluster_previews">Åbn store forhåndsvisninger af klynger ved tryk</string>
+    <string name="settings_section_gradient_picker">Farveovergang</string>
+    <string name="settings_section_pastvu">PastVu</string>
+    <string name="settings_view_pastvu_website">Åbn PastVus hjemmeside</string>
+    <string name="settings_pastvu_rules">PastVu-reglerne</string>
+    <string name="settings_pastvu_api_footer">Rewind bruger PastVu-API’et til at hente fotos og malerier</string>
+    <string name="settings_pastvu_thanks_footer">Denne app ville ikke findes uden PastVu</string>
+    <string name="settings_section_about">Om</string>
+    <string name="settings_contact_developer">Kontakt udvikleren</string>
+    <string name="settings_view_source_code">Se kildekoden</string>
+    <string name="settings_privacy_policy">Privatlivspolitik</string>
+    <string name="settings_made_by">"Lavet af "</string>
+    <string name="settings_with_help_from">med en smule hjælp fra:</string>
+
+    <!-- M13: base map style (the floating menu’s scheme/satellite toggle) -->
+    <string name="map_type_scheme">Standard</string>
+    <string name="map_type_satellite">Satellit</string>
+
+    <!-- M13: first-run onboarding -->
+    <string name="onboarding_hi">Hej!</string>
+    <string name="onboarding_this_is">"Dette er "</string>
+    <string name="onboarding_time_travel_app">En tidsrejseapp</string>
+    <string name="onboarding_get_started">Kom i gang</string>
+    <string name="onboarding_lets_see">Lad os se!</string>
+    <string name="onboarding_history_near_you_title">Historie i nærheden</string>
+    <string name="onboarding_history_near_you_description">Se gamle fotos og malerier af steder på kortet</string>
+    <string name="onboarding_images_saving_title">Gem dine favoritter</string>
+    <string name="onboarding_images_saving_description">Du kan lave en samling af dine mest spektakulære øjeblikke og steder</string>
+    <string name="onboarding_comparison_title">Sammenlign fortid og nutid</string>
+    <string name="onboarding_comparison_description">Brug dit kamera til at sammenligne det samme sted over tid</string>
+    <string name="onboarding_street_view_title">Street View</string>
+    <string name="onboarding_street_view_description">Se, hvordan stedet ser ud i dag, med Google Street View</string>
+    <string name="onboarding_translate_title">Oversæt</string>
+    <string name="onboarding_translate_description">Beskrivelser på et fremmedsprog kan oversættes til dit eget sprog med et enkelt tryk</string>
+    <string name="onboarding_history_on_a_map">Historie på et kort</string>
+    <string name="onboarding_what_do_images_look_like">Hvordan ser billederne ud?</string>
+    <string name="onboarding_single_image_title">Et enkelt billede</string>
+    <string name="onboarding_single_image_description">Viser retningen. Åbner oplysninger om billedet ved tryk</string>
+    <string name="onboarding_group_of_images_title">Billedgruppe</string>
+    <string name="onboarding_group_of_images_description">Flere billeder tæt på hinanden. Åbner hele listen ved tryk</string>
+    <string name="onboarding_cluster_of_images_title">Billedklynge</string>
+    <string name="onboarding_cluster_of_images_description">En stor gruppe billeder. Hvis du vil se dem alle, skal du zoome ind</string>
+    <string name="onboarding_date">Alt har en lokalitet og en dato. Hver dato har sin egen farve</string>
+    <string name="onboarding_pastvu">Rewind bruger PastVu-API’et til at hente alle historiske fotos, malerier og tilhørende data.</string>
+    <string name="onboarding_location">Rewind skal bruge din lokalitet for at vise fotos og malerier i nærheden af dig. Uden den kan du stadig bruge appen</string>
+
+    <!-- M14: then/now comparison -->
+    <string name="action_compare">Sammenlign</string>
+    <string name="action_compare_street_view">Sammenlign med Google Street View</string>
+    <string name="saved_to_photos">Gemt i Fotos</string>
+    <string name="comparison_retake">Tag igen</string>
+    <string name="comparison_style_side_by_side">Side om side</string>
+    <string name="comparison_style_card_on_card">Oven på hinanden</string>
+    <string name="comparison_zoom_in">Zoom ind</string>
+    <string name="comparison_zoom_out">Zoom ud</string>
+
+    <!-- M15: description translation -->
+    <string name="translate">Oversæt</string>
+    <string name="show_original">Vis original</string>
+    <!-- The language code of this folder, not a word to translate — see values/strings.xml. -->
+    <string name="app_language">da</string>
+
+    <!-- Colorization (iOS Localizable.xcstrings). -->
+    <string name="colorize">Farvelæg</string>
+    <string name="colorization_model_default">Standard</string>
+    <string name="colorization_model_compact">Kompakt</string>
+    <string name="colorization_ddcolor_description">Levende, naturlige farver. Fungerer godt til de fleste fotos.</string>
+    <string name="colorization_eccv16_description">Mindre og hurtigere. Farverne er blødere og mindre præcise.</string>
+    <!-- Android-only: the download button's a11y label (iOS shows the glyph alone). -->
+    <string name="download">Download</string>
+    <string name="delete">Slet</string>
+    <string name="image_colorization">Farvelægning af billeder</string>
+    <string name="pick_a_model">Vælg en model</string>
+    <string name="colorization_change_later">Du kan ændre modellen senere i indstillingerne</string>
+    <string name="colorization_model">Farvelægningsmodel</string>
+    <string name="colorization_feature_promo">gratis\u00A0| på enheden\u00A0| open source</string>
+    <string name="colorization_feature_lead">Farvelæg ethvert sort-hvidt foto på få sekunder.</string>
+    <string name="colorization_feature_free">Gratis og uden konto</string>
+    <string name="colorization_feature_download_once">Du downloader kun modellen én gang</string>
+    <string name="colorization_feature_seconds">Hvert foto tager cirka 3–10\u00A0sekunder</string>
+    <string name="colorization_feature_delete_anytime">Slet modellen, når du vil</string>
+    <string name="colorization_no_color">Det ser ud, som om modellen ikke kunne tilføje farve. Modeller laver fejl, så du kan prøve en anden.</string>
+    <string name="colorization_only_tint">Det ser ud, som om billedet ikke er blevet mere farverigt. Modeller laver fejl, så du kan prøve en anden.</string>
+    <string name="onboarding_colorization_title">Farvelægning af billeder</string>
+    <string name="onboarding_colorization_description">Farvelæg sort-hvide fotos direkte på din enhed. Gratis og uden konto.</string>
+    <string name="hint_widen_years">Prøv at udvide årsintervallet</string>
+    <string name="hint_switch_to_photos">Prøv at skifte til fotos</string>
+    <string name="hint_move_or_zoom_out">Prøv at flytte kortet eller zoome ud</string>
+    <string name="placeholder_nothing_in_sight">Intet i sigte</string>
+    <string name="placeholder_all_quiet">Her er stille</string>
+    <string name="placeholder_empty_for_now">Tomt indtil videre</string>
+    <string name="placeholder_nothing_found">Intet fundet endnu</string>
+    <string name="placeholder_no_traces">Ingen spor endnu</string>
+    <string name="placeholder_nothing_to_show">Intet at vise endnu</string>
+    <string name="placeholder_nothing_from_this_time">Intet fra denne periode</string>
+</resources>

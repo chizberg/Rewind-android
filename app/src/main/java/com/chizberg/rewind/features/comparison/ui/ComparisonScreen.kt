@@ -7,13 +7,18 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -37,8 +42,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,9 +56,11 @@ import com.chizberg.rewind.features.comparison.ComparisonAction
 import com.chizberg.rewind.features.comparison.ComparisonState
 import com.chizberg.rewind.features.comparison.ComparisonViewDeps
 import com.chizberg.rewind.features.comparison.year
+import com.chizberg.rewind.ui.HideStatusBar
 import com.chizberg.rewind.ui.SavedBanner
 import com.chizberg.rewind.ui.theme.RewindTheme
 import kotlinx.coroutines.flow.emptyFlow
+import kotlin.math.roundToInt
 
 /** iOS `shutterButtonSize` and its inner ring inset. */
 private val ShutterSize = 80.dp
@@ -121,6 +130,8 @@ fun ComparisonScreen(
     // (see PanoramaMemory). Hoisted to the screen so a retake comes back to it as well.
     val panoramaMemory = rememberSaveable(saver = PanoramaMemory.Saver) { PanoramaMemory() }
 
+    HideStatusBar()
+
     RewindTheme(darkTheme = true) {
         // A `Surface`, not a `Box` with a background: it is what puts `onSurface` into
         // `LocalContentColor`, and every unstyled label on the canvas (the years, the chevrons)
@@ -135,7 +146,55 @@ fun ComparisonScreen(
             // all, as iOS reads the size off its edge-to-edge background.
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val wide = maxWidth / maxHeight > state.aspectRatio
-                ComparisonCanvas(deps, state, model::invoke, panoramaZoom, panoramaMemory)
+                ComparisonLayout(
+                    wide = wide,
+                    aspectRatio = state.aspectRatio,
+                    canvas = {
+                        ComparisonCanvas(
+                            deps = deps,
+                            state = state,
+                            dispatch = model::invoke,
+                            panoramaZoom = panoramaZoom,
+                            panoramaMemory = panoramaMemory,
+                        )
+                    },
+                    controls = {
+                        if (wide) {
+                            Row(
+                                modifier =
+                                    Modifier
+                                        .fillMaxHeight()
+                                        .windowInsetsPadding(
+                                            WindowInsets.safeDrawing.only(
+                                                WindowInsetsSides.End + WindowInsetsSides.Vertical,
+                                            ),
+                                        ).padding(end = ControlsGap),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(PickersGap),
+                            ) {
+                                Pickers(state, model::invoke, vertical = true)
+                                BottomControls(state, model::invoke, onDismiss, vertical = true)
+                            }
+                        } else {
+                            Column(
+                                modifier =
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .windowInsetsPadding(
+                                            WindowInsets.safeDrawing.only(
+                                                WindowInsetsSides.Bottom +
+                                                    WindowInsetsSides.Horizontal,
+                                            ),
+                                        ).padding(bottom = ControlsGap),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(PickersGap),
+                            ) {
+                                Pickers(state, model::invoke, vertical = false)
+                                BottomControls(state, model::invoke, onDismiss, vertical = false)
+                            }
+                        }
+                    },
+                )
 
                 SavedBanner(
                     savesCount = state.savesCount,
@@ -145,36 +204,6 @@ fun ComparisonScreen(
                             .safeDrawingPadding()
                             .padding(top = 5.dp),
                 )
-
-                if (wide) {
-                    Row(
-                        modifier =
-                            Modifier
-                                .align(Alignment.CenterEnd)
-                                .fillMaxHeight()
-                                .safeDrawingPadding()
-                                .padding(end = ControlsGap),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(PickersGap),
-                    ) {
-                        Pickers(state, model::invoke, vertical = true)
-                        BottomControls(state, model::invoke, onDismiss, vertical = true)
-                    }
-                } else {
-                    Column(
-                        modifier =
-                            Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .safeDrawingPadding()
-                                .padding(bottom = ControlsGap),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(PickersGap),
-                    ) {
-                        Pickers(state, model::invoke, vertical = false)
-                        BottomControls(state, model::invoke, onDismiss, vertical = false)
-                    }
-                }
             }
         }
 
@@ -188,9 +217,8 @@ fun ComparisonScreen(
 }
 
 /**
- * The composite itself, fitted to [ComparisonState.aspectRatio] and centred (iOS
- * `AxisStack { Spacer; canvas.aspectRatio(contentMode: .fit); Spacer }`), with the recorder that
- * turns it into the saved / shared image wrapped around it.
+ * The composite itself, with the recorder that turns it into the saved / shared image wrapped
+ * around it.
  */
 @Composable
 private fun ComparisonCanvas(
@@ -205,51 +233,94 @@ private fun ComparisonCanvas(
             renderer = deps.renderer,
             enabled = state.captureState is ComparisonState.CaptureState.Taken,
         )
-    // Inside the safe area, as iOS's stack is — only the black behind it
-    // (`Color.systemBackground.ignoresSafeArea()`, our `Surface`) runs under the system bars.
-    BoxWithConstraints(
-        Modifier.fillMaxSize().safeDrawingPadding(),
-        contentAlignment = Alignment.Center,
-    ) {
-        val ratio = state.aspectRatio
-        val canvasWidth = minOf(maxWidth, maxHeight * ratio)
-        Box(Modifier.size(canvasWidth, canvasWidth / ratio)) {
-            ComparisonView(
-                style = state.style,
-                oldImage = state.oldImage,
-                oldColorized = state.oldColorized,
-                captureState = state.captureState,
-                streetViewYear = state.streetViewAvailability.year,
-                shotsCount = state.shotsCount,
-                oldAspect = state.oldImageAspectRatio,
-                onOldAspectLoaded = { dispatch(ComparisonAction.External.OldImageSizeLoaded(it)) },
-                viewfinder = { viewfinderModifier ->
-                    when (state.captureMode) {
-                        ComparisonState.CaptureMode.Camera ->
-                            CameraViewfinder(deps.cameraSession, viewfinderModifier)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        ComparisonView(
+            style = state.style,
+            oldImage = state.oldImage,
+            oldColorized = state.oldColorized,
+            captureState = state.captureState,
+            streetViewYear = state.streetViewAvailability.year,
+            shotsCount = state.shotsCount,
+            oldAspect = state.oldImageAspectRatio,
+            onOldAspectLoaded = { dispatch(ComparisonAction.External.OldImageSizeLoaded(it)) },
+            viewfinder = { viewfinderModifier ->
+                when (state.captureMode) {
+                    ComparisonState.CaptureMode.Camera ->
+                        CameraViewfinder(deps.cameraSession, viewfinderModifier)
 
-                        ComparisonState.CaptureMode.StreetView ->
-                            StreetViewViewfinder(
-                                image = state.oldImage,
-                                renderer = deps.renderer,
-                                zoom = panoramaZoom,
-                                memory = panoramaMemory,
-                                modifier = viewfinderModifier,
-                            )
-                    }
-                },
-                recorder = recorder,
-                modifier = Modifier.fillMaxSize(),
-            )
-
-            if (state.showsPanoramaZoom) {
-                val corner = viewfinderTopEnd(state.style, canvasWidth)
-                Box(Modifier.width(corner.x).padding(top = corner.y)) {
-                    PanoramaZoomControl(
-                        zoom = panoramaZoom,
-                        modifier = Modifier.align(Alignment.TopEnd).padding(ZoomInset),
-                    )
+                    ComparisonState.CaptureMode.StreetView ->
+                        StreetViewViewfinder(
+                            image = state.oldImage,
+                            renderer = deps.renderer,
+                            zoom = panoramaZoom,
+                            memory = panoramaMemory,
+                            modifier = viewfinderModifier,
+                        )
                 }
+            },
+            recorder = recorder,
+            modifier = Modifier.fillMaxSize(),
+        )
+
+        if (state.showsPanoramaZoom) {
+            val corner = viewfinderTopEnd(state.style, maxWidth)
+            Box(Modifier.width(corner.x).padding(top = corner.y)) {
+                PanoramaZoomControl(
+                    zoom = panoramaZoom,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(ZoomInset),
+                )
+            }
+        }
+    }
+}
+
+/**
+ * iOS `ComparisonLayout`: the [canvas] fitted to [aspectRatio], centred along the controls' axis
+ * unless that puts it under the [controls], which sit at the bottom (or the trailing edge when
+ * [wide]).
+ */
+@Composable
+private fun ComparisonLayout(
+    wide: Boolean,
+    aspectRatio: Float,
+    canvas: @Composable () -> Unit,
+    controls: @Composable () -> Unit,
+) {
+    Layout(contents = listOf(canvas, controls), modifier = Modifier.fillMaxSize()) {
+        measurables,
+        constraints,
+        ->
+        val (canvasMeasurables, controlsMeasurables) = measurables
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        val controlsPlaceable =
+            controlsMeasurables.single().measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val canvasWidth = minOf(width.toFloat(), height * aspectRatio)
+        val canvasPlaceable =
+            canvasMeasurables
+                .single()
+                .measure(
+                    Constraints.fixed(
+                        canvasWidth.roundToInt(),
+                        (canvasWidth / aspectRatio).roundToInt(),
+                    ),
+                )
+        val free = if (wide) width - canvasPlaceable.width else height - canvasPlaceable.height
+        val controlsLength = if (wide) controlsPlaceable.width else controlsPlaceable.height
+        val offset = maxOf(0, minOf(free / 2, free - controlsLength))
+        layout(width, height) {
+            if (wide) {
+                canvasPlaceable.place(offset, (height - canvasPlaceable.height) / 2)
+                controlsPlaceable.place(
+                    width - controlsPlaceable.width,
+                    (height - controlsPlaceable.height) / 2,
+                )
+            } else {
+                canvasPlaceable.place((width - canvasPlaceable.width) / 2, offset)
+                controlsPlaceable.place(
+                    (width - controlsPlaceable.width) / 2,
+                    height - controlsPlaceable.height,
+                )
             }
         }
     }

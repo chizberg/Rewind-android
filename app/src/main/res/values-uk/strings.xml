@@ -19,6 +19,8 @@
     <string name="action_find_route">Знайти маршрут</string>
     <string name="list_favorites">Улюблене</string>
     <string name="cluster">Група зображень</string>
+    <string name="on_the_map">На карті</string>
+    <string name="sidebar">Бічна панель</string>
     <string name="list_empty">Тут поки нічого немає</string>
     <string name="image_kind_photos">Фото</string>
     <string name="image_kind_paintings">Картини</string>
@@ -39,7 +41,7 @@
 
     <!-- M13: settings screen -->
     <string name="settings">Налаштування</string>
-    <string name="settings_section_map">Карта</string>
+    <string name="map">Карта</string>
     <string name="settings_open_cluster_previews">Відкривати превʼю великих кластерів дотиком</string>
     <string name="settings_section_gradient_picker">Вибір градієнта</string>
     <string name="settings_section_pastvu">PastVu</string>
@@ -48,8 +50,9 @@
     <string name="settings_pastvu_api_footer">Rewind використовує PastVu API для отримання фотографій та картин</string>
     <string name="settings_pastvu_thanks_footer">Цей додаток був би неможливий без PastVu</string>
     <string name="settings_section_about">Про застосунок</string>
-    <string name="settings_contact_developer">Зв\'язатися з розробником</string>
+    <string name="settings_contact_developer">Звʼязатися з розробником</string>
     <string name="settings_view_source_code">Переглянути вихідний код</string>
+    <string name="settings_privacy_policy">Політика конфіденційності</string>
     <string name="settings_made_by">"Зроблено "</string>
     <string name="settings_with_help_from">з невеликою допомогою від:</string>
 
@@ -82,7 +85,7 @@
     <string name="onboarding_cluster_of_images_title">Кластер зображень</string>
     <string name="onboarding_cluster_of_images_description">Велика група зображень. Щоб переглянути їх усі, потрібно наблизити</string>
     <string name="onboarding_date">Кожне зображення має локацію та дату. Даті відповідає колір</string>
-    <string name="onboarding_pastvu">Rewind використовує PastVu API для отримання всіх історичних фотографій, картин та пов\'язаних з ними даних.</string>
+    <string name="onboarding_pastvu">Rewind використовує PastVu API для отримання всіх історичних фотографій, картин та повʼязаних з ними даних.</string>
     <string name="onboarding_location">Rewind потребує вашу локацію, щоб показувати фотографії та картини поблизу. Без цього доступу застосунок теж можна використовувати</string>
 
     <!-- M14: then/now comparison -->
@@ -106,7 +109,7 @@
     <string name="colorization_model_default">За замовчуванням</string>
     <string name="colorization_model_compact">Компактна</string>
     <string name="colorization_ddcolor_description">Яскраві, природні кольори. Добре підходить для більшості фото.</string>
-    <string name="colorization_eccv16_description">Менша і швидша. Кольори м\'якші та менш точні.</string>
+    <string name="colorization_eccv16_description">Менша і швидша. Кольори мʼякші та менш точні.</string>
     <!-- Android-only: the download button's a11y label (iOS shows the glyph alone). -->
     <string name="download">Завантажити</string>
     <string name="delete">Видалити</string>
@@ -118,7 +121,7 @@
     <string name="colorization_feature_lead">Додайте колір будь-якому чорно-білому фото за лічені секунди.</string>
     <string name="colorization_feature_free">Безкоштовно, акаунт не потрібен</string>
     <string name="colorization_feature_download_once">Модель завантажується лише один раз</string>
-    <string name="colorization_feature_seconds">Одне фото розфарбовується за 3–10 секунд</string>
+    <string name="colorization_feature_seconds">Одне фото розфарбовується за 3–10\u00A0секунд</string>
     <string name="colorization_feature_delete_anytime">Видалити модель можна будь-коли</string>
     <string name="colorization_no_color">Здається, моделі не вдалося додати колір. Моделі можуть помилятися, ви можете спробувати іншу.</string>
     <string name="colorization_only_tint">Виглядає так, ніби зображення не стало насиченішим. Моделі можуть помилятися, ви можете спробувати іншу.</string>

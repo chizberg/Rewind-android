@@ -2,6 +2,8 @@ package com.chizberg.rewind.features.imagelist.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,6 +25,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -30,7 +33,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -48,7 +53,9 @@ import com.chizberg.rewind.features.imagelist.ImageListAction
 import com.chizberg.rewind.features.imagelist.ImageListModel
 import com.chizberg.rewind.features.imagelist.ImageListState
 import com.chizberg.rewind.features.map.SHEET_NORMAL_HEIGHT
+import com.chizberg.rewind.ui.LocalTabBarInset
 import com.chizberg.rewind.ui.Overlay
+import kotlinx.coroutines.flow.drop
 
 /**
  * The image-grid screen. Port of iOS `ImageList`. Renders one [ImageListModel]:
@@ -67,7 +74,8 @@ fun ImageListView(
     model: ImageListModel,
     scheme: GradientScheme,
     maxRange: IntRange,
-    onDismiss: () -> Unit,
+    onDismiss: (() -> Unit)?,
+    onImageClick: (ModelImage) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -81,7 +89,7 @@ fun ImageListView(
         scheme = scheme,
         maxRange = maxRange,
         onDismiss = onDismiss,
-        onImageClick = { model(ImageListAction.PresentImage(it)) },
+        onImageClick = onImageClick,
         onSelectSorting = { model(ImageListAction.SetSorting(it)) },
         modifier = modifier,
     )
@@ -108,7 +116,7 @@ private fun ListScaffold(
     state: ImageListState,
     scheme: GradientScheme,
     maxRange: IntRange,
-    onDismiss: () -> Unit,
+    onDismiss: (() -> Unit)?,
     onImageClick: (ModelImage) -> Unit,
     onSelectSorting: (ImageSorting) -> Unit,
     modifier: Modifier = Modifier,
@@ -117,9 +125,16 @@ private fun ListScaffold(
     val gridState = rememberLazyStaggeredGridState()
 
     // iOS `.onChange(of: sorting) { scrollPosition.scrollTo(.top) }`: a re-sort jumps back up.
-    LaunchedEffect(state.sorting) { gridState.animateScrollToItem(0) }
+    val sorting by rememberUpdatedState(state.sorting)
+    LaunchedEffect(gridState) {
+        snapshotFlow { sorting }.drop(1).collect { gridState.animateScrollToItem(0) }
+    }
 
     Scaffold(
+        contentWindowInsets =
+            ScaffoldDefaults.contentWindowInsets.add(
+                WindowInsets(bottom = LocalTabBarInset.current),
+            ),
         modifier =
             modifier
                 .fillMaxSize()
@@ -142,11 +157,13 @@ private fun ListScaffold(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onDismiss) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.back),
-                        )
+                    onDismiss?.let {
+                        IconButton(onClick = it) {
+                            Icon(
+                                Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.back),
+                            )
+                        }
                     }
                 },
                 actions = {

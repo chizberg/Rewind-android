@@ -5,9 +5,12 @@ import com.chizberg.rewind.domain.ImageRequestFilters
 import com.chizberg.rewind.domain.ModelCluster
 import com.chizberg.rewind.domain.ModelImage
 import com.chizberg.rewind.domain.ModelImageDetails
+import com.chizberg.rewind.domain.Region
+import com.chizberg.rewind.domain.Span
 import com.chizberg.rewind.domain.StreetViewAvailability
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.pow
 
 /** The app's concrete remotes. Port of iOS `RewindRemotes`. */
 data class RewindRemotes(
@@ -26,6 +29,35 @@ data class AnnotationLoadingParams(
     val startAt: Double,
     val filters: ImageRequestFilters,
 )
+
+fun AnnotationLoadingParams(
+    region: Region,
+    zoom: Int,
+    startAt: Double,
+    filters: ImageRequestFilters,
+): AnnotationLoadingParams =
+    AnnotationLoadingParams(
+        zoom = zoom,
+        coordinates = region.paddedForClusterGrid(zoom).geoJsonCoordinates,
+        startAt = startAt,
+        filters = filters,
+    )
+
+private fun Region.paddedForClusterGrid(zoom: Int): Region {
+    if (isLocalWork(zoom)) return this
+    val cell = CLUSTER_CELL_SIZE * 360 / (256 * 2.0.pow(zoom))
+    val top = minOf(center.latitude + span.latitudeDelta / 2 + cell, 89.0)
+    val bottom = center.latitude - span.latitudeDelta / 2
+    val left = center.longitude - span.longitudeDelta / 2
+    val paddedLeft = if (left < -180) left else maxOf(left - cell, -180.0)
+    val right = center.longitude + span.longitudeDelta / 2
+    return Region(
+        center = Coordinate((top + bottom) / 2, (paddedLeft + right) / 2),
+        span = Span(latitudeDelta = top - bottom, longitudeDelta = right - paddedLeft),
+    )
+}
+
+private const val CLUSTER_CELL_SIZE = 105.0
 
 /**
  * Text + target language for one Cloud Translation call. Port of iOS `TranslateParams`, which sits

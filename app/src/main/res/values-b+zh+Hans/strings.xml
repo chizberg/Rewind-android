@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ok">好</string>
+    <string name="cancel">取消</string>
+    <string name="back">返回</string>
+    <string name="copy_to_clipboard">拷贝到剪贴板</string>
+    <string name="select_map_app">选择用于导航的地图App</string>
+    <string name="map_app_google">Google地图</string>
+    <string name="map_app_yandex">Yandex地图</string>
+    <string name="label_uploaded_by">上传者</string>
+    <string name="label_author">作者</string>
+    <string name="label_source">来源</string>
+    <string name="label_address">地址</string>
+    <string name="action_favorite">收藏</string>
+    <string name="action_show_on_map">在地图上显示</string>
+    <string name="action_share">共享</string>
+    <string name="action_save_image">保存图片</string>
+    <string name="action_view_on_web">在网页中查看</string>
+    <string name="action_find_route">获取路线</string>
+    <string name="list_favorites">个人收藏</string>
+    <string name="cluster">聚合点</string>
+    <string name="on_the_map">地图上的图片</string>
+    <string name="sidebar">边栏</string>
+    <string name="list_empty">这里还没有内容</string>
+    <string name="image_kind_photos">照片</string>
+    <string name="image_kind_paintings">画作</string>
+    <string name="sorting">排序</string>
+    <string name="sort_date_ascending">按日期（从旧到新）</string>
+    <string name="sort_date_descending">按日期（从新到旧）</string>
+    <string name="sort_shuffle">随机排序</string>
+    <string name="year_range">年份范围</string>
+    <string name="year_range_start">起始年份</string>
+    <string name="year_range_end">结束年份</string>
+    <string name="search">搜索</string>
+    <string name="search_for_location">搜索地点</string>
+    <string name="search_start_typing">开始输入</string>
+    <string name="search_insert_suggest">填入搜索框</string>
+    <string name="search_clear">清除</string>
+    <string name="go_to_settings">前往“设置”</string>
+    <string name="my_location">我的位置</string>
+
+    <!-- M13: settings screen -->
+    <string name="settings">设置</string>
+    <string name="map">地图</string>
+    <string name="settings_open_cluster_previews">轻点大聚合点时打开预览</string>
+    <string name="settings_section_gradient_picker">渐变配色</string>
+    <string name="settings_section_pastvu">PastVu</string>
+    <string name="settings_view_pastvu_website">访问PastVu网站</string>
+    <string name="settings_pastvu_rules">PastVu规则</string>
+    <string name="settings_pastvu_api_footer">Rewind使用PastVu API获取照片和画作</string>
+    <string name="settings_pastvu_thanks_footer">没有PastVu，就没有这款App</string>
+    <string name="settings_section_about">关于</string>
+    <string name="settings_contact_developer">联系开发者</string>
+    <string name="settings_view_source_code">查看源代码</string>
+    <string name="settings_privacy_policy">隐私政策</string>
+    <string name="settings_made_by">制作者：</string>
+    <string name="settings_with_help_from">协助：</string>
+
+    <!-- M13: base map style (the floating menu’s scheme/satellite toggle) -->
+    <string name="map_type_scheme">标准</string>
+    <string name="map_type_satellite">卫星</string>
+
+    <!-- M13: first-run onboarding -->
+    <string name="onboarding_hi">你好！</string>
+    <string name="onboarding_this_is">这是</string>
+    <string name="onboarding_time_travel_app">一款时空穿越App</string>
+    <string name="onboarding_get_started">开始使用</string>
+    <string name="onboarding_lets_see">去看看！</string>
+    <string name="onboarding_history_near_you_title">身边的历史</string>
+    <string name="onboarding_history_near_you_description">浏览地图上各地的老照片和画作</string>
+    <string name="onboarding_images_saving_title">收藏喜欢的图片</string>
+    <string name="onboarding_images_saving_description">可以收藏最精彩的瞬间和地点</string>
+    <string name="onboarding_comparison_title">对比今昔</string>
+    <string name="onboarding_comparison_description">用相机对比同一地点的今昔</string>
+    <string name="onboarding_street_view_title">街景</string>
+    <string name="onboarding_street_view_description">通过Google街景看看这里如今的样子</string>
+    <string name="onboarding_translate_title">翻译</string>
+    <string name="onboarding_translate_description">外语描述轻点即可翻译成中文</string>
+    <string name="onboarding_history_on_a_map">地图上的历史</string>
+    <string name="onboarding_what_do_images_look_like">图片长什么样？</string>
+    <string name="onboarding_single_image_title">单张图片</string>
+    <string name="onboarding_single_image_description">显示拍摄方向。轻点即可查看图片详情</string>
+    <string name="onboarding_group_of_images_title">图片组</string>
+    <string name="onboarding_group_of_images_description">彼此靠近的几张图片。轻点即可打开完整列表</string>
+    <string name="onboarding_cluster_of_images_title">图片聚合点</string>
+    <string name="onboarding_cluster_of_images_description">大量图片的聚合。要查看全部，请放大地图</string>
+    <string name="onboarding_date">每张图片都有地点和日期。每个日期对应一种颜色</string>
+    <string name="onboarding_pastvu">Rewind使用PastVu API获取所有历史照片、画作及相关数据。</string>
+    <string name="onboarding_location">Rewind需要访问你的位置，以显示附近的照片和画作。即使不允许，也仍然可以使用App</string>
+
+    <!-- M14: then/now comparison -->
+    <string name="action_compare">对比</string>
+    <string name="action_compare_street_view">与Google街景对比</string>
+    <string name="saved_to_photos">已保存到“照片”</string>
+    <string name="comparison_retake">重拍</string>
+    <string name="comparison_style_side_by_side">并排</string>
+    <string name="comparison_style_card_on_card">卡片叠放</string>
+    <string name="comparison_zoom_in">放大</string>
+    <string name="comparison_zoom_out">缩小</string>
+
+    <!-- M15: description translation -->
+    <string name="translate">翻译</string>
+    <string name="show_original">显示原文</string>
+    <!-- The language code of this folder, not a word to translate — see values/strings.xml. -->
+    <string name="app_language">zh</string>
+
+    <!-- Colorization (iOS Localizable.xcstrings). -->
+    <string name="colorize">上色</string>
+    <string name="colorization_model_default">默认</string>
+    <string name="colorization_model_compact">轻量</string>
+    <string name="colorization_ddcolor_description">色彩鲜艳自然，适用于大多数照片。</string>
+    <string name="colorization_eccv16_description">体积更小、速度更快。色彩更柔和，准确度略低。</string>
+    <!-- Android-only: the download button's a11y label (iOS shows the glyph alone). -->
+    <string name="download">下载</string>
+    <string name="delete">删除</string>
+    <string name="image_colorization">图片上色</string>
+    <string name="pick_a_model">选择模型</string>
+    <string name="colorization_change_later">稍后可以在“设置”中更改模型</string>
+    <string name="colorization_model">上色模型</string>
+    <string name="colorization_feature_promo">免费\u00A0| 本地运行\u00A0| 开源</string>
+    <string name="colorization_feature_lead">几秒钟就能为任意黑白照片上色。</string>
+    <string name="colorization_feature_free">免费，无需账户</string>
+    <string name="colorization_feature_download_once">模型只需下载一次</string>
+    <string name="colorization_feature_seconds">每张照片约需3～10秒</string>
+    <string name="colorization_feature_delete_anytime">可随时删除模型</string>
+    <string name="colorization_no_color">这个模型似乎没能添加色彩。模型会出错，可以换一个试试。</string>
+    <string name="colorization_only_tint">这张图片的色彩似乎没有变得更丰富。模型会出错，可以换一个试试。</string>
+    <string name="onboarding_colorization_title">图片上色</string>
+    <string name="onboarding_colorization_description">在设备本地为黑白照片上色。免费，无需账户。</string>
+    <string name="hint_widen_years">试试扩大年份范围</string>
+    <string name="hint_switch_to_photos">试试切换到照片</string>
+    <string name="hint_move_or_zoom_out">试试移动或缩小地图</string>
+    <string name="placeholder_nothing_in_sight">什么也没看到</string>
+    <string name="placeholder_all_quiet">这里很安静</string>
+    <string name="placeholder_empty_for_now">暂时是空的</string>
+    <string name="placeholder_nothing_found">还没有找到内容</string>
+    <string name="placeholder_no_traces">还没有踪迹</string>
+    <string name="placeholder_nothing_to_show">暂时没有可显示的内容</string>
+    <string name="placeholder_nothing_from_this_time">这个时期没有内容</string>
+</resources>

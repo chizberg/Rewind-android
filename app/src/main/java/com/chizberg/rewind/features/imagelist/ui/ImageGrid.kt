@@ -60,11 +60,14 @@ import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -98,6 +101,7 @@ fun ImageGrid(
     onImageClick: (ModelImage) -> Unit,
     cardBackground: () -> Color,
     modifier: Modifier = Modifier,
+    titleTextStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     state: LazyStaggeredGridState = rememberLazyStaggeredGridState(),
     contentPadding: PaddingValues = PaddingValues(),
     padding: Dp = 16.dp,
@@ -124,7 +128,7 @@ fun ImageGrid(
         ) {
             repeat(columnCount) { column ->
                 item(key = "shift-$column", contentType = "shift") {
-                    val isShifted = (columnCount - column) % 2 != 0
+                    val isShifted = columnCount > 1 && (columnCount - column) % 2 != 0
                     Spacer(Modifier.height(if (isShifted) ColumnShift else 0.dp))
                 }
             }
@@ -135,6 +139,7 @@ fun ImageGrid(
                     maxRange = maxRange,
                     background = cardBackground,
                     onClick = { onImageClick(image) },
+                    titleTextStyle = titleTextStyle,
                     modifier = Modifier.animateItem().edgeScale(state, image.cid),
                 )
             }
@@ -167,6 +172,7 @@ fun ImageCard(
     background: () -> Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    titleTextStyle: TextStyle = MaterialTheme.typography.bodyLarge,
 ) {
     var titleStyle by remember(image.cid) { mutableStateOf<ImageCardTitleStyle?>(null) }
     var loaded by remember(image.cid) { mutableStateOf<Bitmap?>(null) }
@@ -198,7 +204,7 @@ fun ImageCard(
         RewindAsyncImage(
             path = image.imagePath,
             contentDescription = image.title,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().graphicsLayer { hideGrayStrip() },
             onState = { state ->
                 isLoading = state is AsyncImagePainter.State.Loading
                 if (state is AsyncImagePainter.State.Success) loaded = state.result.image.toBitmap()
@@ -219,6 +225,7 @@ fun ImageCard(
                                 blendMode = BlendMode.DstIn,
                             )
                         }.graphicsLayer {
+                            hideGrayStrip()
                             val radius = TitleBlur.toPx()
                             renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
                         },
@@ -241,7 +248,7 @@ fun ImageCard(
                 color = titleColor,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyLarge,
+                style = titleTextStyle,
                 fontFamily = FontFamily.Serif,
                 fontWeight = FontWeight.Bold,
             )
@@ -350,6 +357,12 @@ fun EmptyList(
     }
 }
 
+private fun GraphicsLayerScope.hideGrayStrip() {
+    scaleX = GRAY_STRIP_SCALE
+    scaleY = GRAY_STRIP_SCALE
+    transformOrigin = TransformOrigin(0.5f, 0f)
+}
+
 internal fun fadeBrush(
     color: Color,
     height: Float,
@@ -397,11 +410,12 @@ private const val CARD_ASPECT = 3f / 4f
 private const val CAPTION_FRACTION = 0.3f
 private const val SAMPLE_WIDTH = 24
 private const val BORDER_ALPHA = 0.2f
+private const val GRAY_STRIP_SCALE = 1.08f
 private const val FADE_STOPS = 16
 private const val FADE_HOLD = 0.35f
 private const val FADE_EXTENT = 1.4f
 private const val EDGE_SCALE = 0.1f
-private const val MIN_COLUMNS = 2
+private const val MIN_COLUMNS = 1
 private val Spacing = 10.dp
 private val ColumnShift = 60.dp
 private val MaxCardWidth = 250.dp

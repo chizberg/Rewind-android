@@ -104,6 +104,60 @@ fun makeMapModel(
             is MapAction.External.Ui.Controls.SetTimePickerVisible ->
                 state.copy(controls = state.controls.copy(isTimePickerVisible = action.isVisible))
 
+            is MapAction.External.Ui.Sheet if state.previewsLayout != PreviewsLayout.Sheet -> state
+
+            is MapAction.External.Ui.Sidebar if state.previewsLayout != PreviewsLayout.Sidebar ->
+                state
+
+            is MapAction.External.Ui.Sidebar.InsetsChanged -> state.copy(mapInsets = action.insets)
+
+            is MapAction.External.Ui.Sidebar.SetVisibility ->
+                state.copy(sidebar = state.sidebar.copy(visibility = action.visibility))
+
+            is MapAction.External.Ui.Sidebar.Resized ->
+                state.copy(sidebar = state.sidebar.copy(widthFraction = action.widthFraction))
+
+            is MapAction.External.WindowSizeChanged ->
+                when {
+                    action.showsSidebar == (state.previewsLayout == PreviewsLayout.Sidebar) -> state
+                    action.showsSidebar -> {
+                        state.deferredRegion?.let {
+                            asyncEffect(AsyncEffect.anotherAction(action = it))
+                        }
+                        resetSheet(state).copy(
+                            previewsLayout = PreviewsLayout.Sidebar,
+                            mapInsets = MapInsets(start = 0f, bottom = 0f),
+                            deferredRegion = null,
+                        )
+                    }
+                    else -> {
+                        val sheet =
+                            resetSheet(state).copy(
+                                previewsLayout = PreviewsLayout.Sheet,
+                                mapInsets = MapInsets(),
+                            )
+                        val detent =
+                            if (state.sidebar.visibility == SidebarVisibility.Shown &&
+                                state.listPosition == ListPosition.Scrolled
+                            ) {
+                                SheetDetent.Fullscreen
+                            } else {
+                                SheetDetent.Normal
+                            }
+                        if (detent == SheetDetent.Fullscreen) {
+                            deferLoading(
+                                sheet.copy(sheetDetent = detent, toolbarKind = ToolbarKind.Sheet),
+                                asyncEffect,
+                            )
+                        } else {
+                            sheet
+                        }
+                    }
+                }
+
+            is MapAction.External.Ui.ListPositionChanged ->
+                state.copy(listPosition = action.position)
+
             is MapAction.External.Ui.Sheet.StateChanged -> {
                 val leavesFullscreen = action.detent != SheetDetent.Fullscreen
                 val deferred = state.deferredRegion.takeIf { leavesFullscreen }
@@ -118,7 +172,10 @@ fun makeMapModel(
                     deferredRegion = if (deferred != null) null else state.deferredRegion,
                     sheetDetent = action.detent,
                     controls = state.controls.copy(minimization = minimization),
-                    bottomInset = minOf(action.visibleHeight, SHEET_NORMAL_HEIGHT),
+                    mapInsets =
+                        MapInsets(
+                            bottom = minOf(action.visibleHeight, SHEET_NORMAL_HEIGHT),
+                        ),
                     toolbarKind =
                         if (action.showsSheetToolbar) ToolbarKind.Sheet else ToolbarKind.Map,
                 )
@@ -132,12 +189,14 @@ fun makeMapModel(
 
             is MapAction.External.Map.UserDragged ->
                 when {
+                    state.previewsLayout != PreviewsLayout.Sheet -> state
+
                     state.controls.minimization.isMinimizedByUser -> {
                         asyncEffect(AsyncEffect.cancel(DebouncedActionId.UnfoldSheetBack))
                         state
                     }
 
-                    action.touchY > action.viewportHeight - SHEET_NORMAL_HEIGHT -> {
+                    action.touchY > sheetNormalTop(action.viewportHeight) -> {
                         asyncEffect(
                             AsyncEffect.debounced(
                                 id = DebouncedActionId.UnfoldSheetBack,
@@ -224,8 +283,8 @@ fun makeMapModel(
             MapAction.Internal.LoadAnnotations -> {
                 val params =
                     AnnotationLoadingParams(
+                        region = state.region,
                         zoom = state.zoom,
-                        coordinates = state.region.geoJsonCoordinates,
                         startAt = now(),
                         filters = state.filters,
                     )
@@ -315,6 +374,31 @@ private fun applyRegion(
         .copy(region = action.region, zoom = action.zoom, cameraZoom = action.cameraZoom)
         .evictingFarAnnotations()
 }
+
+private fun deferLoading(
+    state: MapState,
+    asyncEffect: (AsyncEffect<MapAction>) -> Unit,
+): MapState {
+    if (!state.isLoading) return state
+    asyncEffect(AsyncEffect.cancel(LOAD_ANNOTATIONS_ID))
+    asyncEffect(AsyncEffect.cancel(DebouncedActionId.UpdateRegionImages))
+    return state.copy(
+        isLoading = false,
+        deferredRegion =
+            MapAction.Internal.RegionChanged(
+                state.region,
+                state.zoom,
+                state.cameraZoom,
+            ),
+    )
+}
+
+private fun resetSheet(state: MapState): MapState =
+    state.copy(
+        sheetDetent = SheetDetent.Normal,
+        toolbarKind = ToolbarKind.Map,
+        controls = state.controls.copy(minimization = Minimization.Normal),
+    )
 
 private fun minimization(userSetDetent: SheetDetent): Minimization =
     if (userSetDetent == SheetDetent.Minimized) {

@@ -18,18 +18,13 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -37,14 +32,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyStaggeredGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -67,11 +59,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -84,17 +74,15 @@ import com.chizberg.rewind.R
 import com.chizberg.rewind.domain.GradientScheme
 import com.chizberg.rewind.domain.ImageSorting
 import com.chizberg.rewind.domain.ModelImage
-import com.chizberg.rewind.features.imagelist.ui.EmptyList
 import com.chizberg.rewind.features.imagelist.ui.EmptyListPlaceholder
-import com.chizberg.rewind.features.imagelist.ui.ImageGrid
 import com.chizberg.rewind.features.imagelist.ui.SortMenu
 import com.chizberg.rewind.features.map.SHEET_MINIMIZED_HEIGHT
-import com.chizberg.rewind.features.map.SHEET_NORMAL_HEIGHT
 import com.chizberg.rewind.features.map.SheetDetent
+import com.chizberg.rewind.features.map.sheetNormalHeight
+import com.chizberg.rewind.ui.LocalTabBarInset
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -117,15 +105,16 @@ fun RegionImagesSheet(
     onSetDetent: (SheetDetent) -> Unit,
     onImageClick: (ModelImage) -> Unit,
     onSortingChange: (ImageSorting) -> Unit,
-    onFavoritesClick: () -> Unit,
-    onSettingsClick: () -> Unit,
+    handlesBack: Boolean,
+    gridState: LazyStaggeredGridState,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val density = LocalDensity.current
-        val height = constraints.maxHeight.toFloat()
-        val normalOffset =
-            with(density) { height - SHEET_NORMAL_HEIGHT.dp.toPx() }.coerceAtLeast(1f)
+        val bottomInset = LocalTabBarInset.current
+        val height = constraints.maxHeight - with(density) { bottomInset.toPx() }
+        val normalHeight = sheetNormalHeight((maxHeight - bottomInset).value)
+        val normalOffset = with(density) { height - normalHeight.dp.toPx() }.coerceAtLeast(1f)
         val anchors =
             remember(height, density) {
                 DraggableAnchors {
@@ -225,7 +214,7 @@ fun RegionImagesSheet(
                         val visible = with(density) { (height - it).toDp().value }
                         Triple(
                             current,
-                            minOf(visible, SHEET_NORMAL_HEIGHT),
+                            minOf(visible, normalHeight),
                             if (isDragging) {
                                 progress > TOOLBAR_PROGRESS
                             } else {
@@ -240,17 +229,10 @@ fun RegionImagesSheet(
                 }
         }
 
-        val gridState = rememberLazyStaggeredGridState()
         LaunchedEffect(sheet) {
             snapshotFlow { offset > 0.5f }
                 .distinctUntilChanged()
                 .collectLatest { if (it) gridState.animateScrollToItem(0) }
-        }
-        val currentSorting by rememberUpdatedState(sorting)
-        LaunchedEffect(Unit) {
-            snapshotFlow { currentSorting }
-                .drop(1)
-                .collectLatest { gridState.animateScrollToItem(0) }
         }
 
         val connection =
@@ -300,7 +282,7 @@ fun RegionImagesSheet(
         val isAboveNormal by remember(normalOffset) {
             derivedStateOf { offset < normalOffset - 1f }
         }
-        BackHandler(enabled = isAboveNormal) {
+        BackHandler(enabled = handlesBack && isAboveNormal) {
             if (current != SheetDetent.Normal) {
                 settle(SheetDetent.Normal, 0f)
                 onSetDetent(SheetDetent.Normal)
@@ -325,17 +307,15 @@ fun RegionImagesSheet(
         val handleAlpha by animateFloatAsState(if (hidesHandle) 0f else 1f, tween(CORNER_MILLIS))
         val restingColor = MaterialTheme.colorScheme.surfaceContainerLow
         val fullscreenColor = MaterialTheme.colorScheme.surface
-        val restingCard =
-            if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) LightCard else DarkCard
+        val restingCard = restingCardColor()
         val fullscreenCard = MaterialTheme.colorScheme.surfaceContainerHigh
         val cardBackground =
             remember(restingCard, fullscreenCard) {
                 { lerp(restingCard, fullscreenCard, progress) }
             }
         val topInset =
-            WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + ToolbarHeight
+            WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + ListToolbarHeight
         val topInsetPx = with(density) { topInset.toPx() }
-        val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
         Box(
             Modifier
@@ -368,32 +348,21 @@ fun RegionImagesSheet(
                         translationY = -minOf(offset, topInsetPx)
                     },
             ) {
-                if (images.isEmpty()) {
-                    EmptyList(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(top = topInset)
-                                .height(SHEET_NORMAL_HEIGHT.dp)
-                                .wrapContentSize(),
-                        placeholders = placeholders,
-                        placeholderChange = emptyResultCount,
-                        hint = hint,
-                    )
-                } else {
-                    ImageGrid(
-                        images = images,
-                        scheme = scheme,
-                        maxRange = maxRange,
-                        onImageClick = onImageClick,
-                        cardBackground = cardBackground,
-                        state = gridState,
-                        contentPadding =
-                            PaddingValues(top = topInset, bottom = bottomInset),
-                        padding = GridPadding,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
+                RegionImageList(
+                    images = images,
+                    sorting = sorting,
+                    emptyResultCount = emptyResultCount,
+                    placeholders = placeholders,
+                    hint = hint,
+                    scheme = scheme,
+                    maxRange = maxRange,
+                    onImageClick = onImageClick,
+                    cardBackground = cardBackground,
+                    state = gridState,
+                    topInset = topInset,
+                    emptyHeight = normalHeight.dp,
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
             Box(
                 Modifier
@@ -423,35 +392,16 @@ fun RegionImagesSheet(
                         .align(Alignment.TopEnd)
                         .windowInsetsPadding(
                             WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
-                        ).padding(CapsulePadding)
+                        ).padding(ListCapsulePadding)
                         .graphicsLayer { alpha = contentAlpha },
                 enter = fadeIn(ChromeFade),
                 exit = fadeOut(ChromeFade),
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AnimatedVisibility(isLoading, enter = fadeIn(), exit = fadeOut()) {
-                        Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
-                        }
-                    }
-                    ControlsPanel {
-                        Row(Modifier.padding(horizontal = 2.dp)) {
-                            MenuButton(
-                                onClick = onFavoritesClick,
-                                icon = Icons.Rounded.StarOutline,
-                                description = stringResource(R.string.list_favorites),
-                            )
-                            MenuButton(
-                                onClick = onSettingsClick,
-                                icon = Icons.Outlined.Settings,
-                                description = stringResource(R.string.settings),
-                            )
-                        }
-                    }
-                }
+                SortCapsule(
+                    isLoading = isLoading,
+                    sorting = sorting,
+                    onSortingChange = onSortingChange,
+                )
             }
         }
 
@@ -482,18 +432,6 @@ fun RegionImagesSheet(
                         )
                     }
                     SortMenu(current = sorting, onSelect = onSortingChange)
-                    IconButton(onClick = onFavoritesClick) {
-                        Icon(
-                            Icons.Rounded.StarOutline,
-                            contentDescription = stringResource(R.string.list_favorites),
-                        )
-                    }
-                    IconButton(onClick = onSettingsClick) {
-                        Icon(
-                            Icons.Outlined.Settings,
-                            contentDescription = stringResource(R.string.settings),
-                        )
-                    }
                 },
                 colors =
                     TopAppBarDefaults.topAppBarColors(
@@ -504,7 +442,7 @@ fun RegionImagesSheet(
     }
 }
 
-private val SettleSpring = spring<Float>(dampingRatio = 1f, stiffness = 158f)
+internal val SettleSpring = spring<Float>(dampingRatio = 1f, stiffness = 158f)
 private const val FLING_THRESHOLD = 500f
 private const val TOOLBAR_PROGRESS = 0.01f
 private const val MAX_RELATIVE_VELOCITY = 30f
@@ -515,13 +453,8 @@ private const val EPSILON = 0.001f
 private const val CORNER_MILLIS = 250
 private val SheetCorner = 28.dp
 private val SidePadding = 8.dp
-private val GridPadding = 13.dp
-private val CapsulePadding = 15.dp
-private val ToolbarHeight = 64.dp
 private val HandleTop = 4.5.dp
 private val HandleWidth = 32.dp
 private val HandleHeight = 4.dp
 private const val HANDLE_ALPHA = 0.4f
 internal val ChromeFade = tween<Float>(CORNER_MILLIS)
-private val LightCard = Color.White.copy(alpha = 0.6f)
-private val DarkCard = Color.Black.copy(alpha = 0.3f)
