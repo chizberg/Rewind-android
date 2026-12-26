@@ -79,14 +79,14 @@
     <string name="onboarding_history_on_a_map">Geschiedenis op\u00A0de kaart</string>
     <string name="onboarding_what_do_images_look_like">Hoe zien de afbeeldingen eruit?</string>
     <string name="onboarding_single_image_title">Eén afbeelding</string>
-    <string name="onboarding_single_image_description">Toont de richting. Tik erop om de details van\u00A0de afbeelding te bekijken</string>
+    <string name="onboarding_single_image_description">Toont de richting. Tik erop om de details van\u00A0de afbeelding te bekijken.</string>
     <string name="onboarding_group_of_images_title">Groep afbeeldingen</string>
-    <string name="onboarding_group_of_images_description">Meerdere afbeeldingen die dicht bij\u00A0elkaar liggen. Opent een volledige lijst als je erop tikt</string>
+    <string name="onboarding_group_of_images_description">Meerdere afbeeldingen die dicht bij\u00A0elkaar liggen. Opent een volledige lijst als je erop tikt.</string>
     <string name="onboarding_cluster_of_images_title">Cluster met\u00A0afbeeldingen</string>
-    <string name="onboarding_cluster_of_images_description">Een grote groep afbeeldingen. Zoom in om ze allemaal te zien</string>
-    <string name="onboarding_date">Elke afbeelding heeft een locatie en een datum. Bij\u00A0elke datum hoort een kleur</string>
+    <string name="onboarding_cluster_of_images_description">Een grote groep afbeeldingen. Zoom in om ze allemaal te zien.</string>
+    <string name="onboarding_date">Elke afbeelding heeft een locatie en een datum. Bij\u00A0elke datum hoort een kleur.</string>
     <string name="onboarding_pastvu">Rewind gebruikt de PastVu-API om alle historische foto\'s, schilderijen en bijbehorende gegevens op te halen</string>
-    <string name="onboarding_location">Rewind heeft je locatie nodig om foto\'s en schilderijen bij\u00A0je in\u00A0de buurt te laten zien. Zonder\u00A0locatie kun je de app ook gebruiken</string>
+    <string name="onboarding_location">Rewind heeft je locatie nodig om foto\'s en schilderijen bij\u00A0je in\u00A0de buurt te laten zien. Zonder\u00A0locatie kun je de app ook gebruiken.</string>
 
     <!-- M14: then/now comparison -->
     <string name="action_compare">Vergelijk</string>

@@ -80,14 +80,14 @@
     <string name="onboarding_history_on_a_map">History on\u00A0a map</string>
     <string name="onboarding_what_do_images_look_like">What do the images look like?</string>
     <string name="onboarding_single_image_title">Single image</string>
-    <string name="onboarding_single_image_description">Shows direction. You can view image details when you tap it</string>
+    <string name="onboarding_single_image_description">Shows direction. You can view image details when you tap it.</string>
     <string name="onboarding_group_of_images_title">Group of\u00A0images</string>
-    <string name="onboarding_group_of_images_description">Several images that are close to\u00A0each other. Opens a full list when tapped</string>
+    <string name="onboarding_group_of_images_description">Several images that are close to\u00A0each other. Opens a full list when tapped.</string>
     <string name="onboarding_cluster_of_images_title">Cluster of\u00A0images</string>
-    <string name="onboarding_cluster_of_images_description">A large group of\u00A0images. To view them all, you need to zoom in</string>
-    <string name="onboarding_date">Everything has a location and date. Each date has a corresponding color</string>
+    <string name="onboarding_cluster_of_images_description">A large group of\u00A0images. To view them all, you need to zoom in.</string>
+    <string name="onboarding_date">Everything has a location and date. Each date has a corresponding color.</string>
     <string name="onboarding_pastvu">Rewind uses the PastVu API to obtain all historical photos, paintings, and their associated data</string>
-    <string name="onboarding_location">Rewind needs your location to show photos and paintings near\u00A0you. Without\u00A0it you can still use the app</string>
+    <string name="onboarding_location">Rewind needs your location to show photos and paintings near\u00A0you. Without\u00A0it you can still use the app.</string>
 
     <!-- M14: then/now comparison -->
     <string name="action_compare">Compare</string>

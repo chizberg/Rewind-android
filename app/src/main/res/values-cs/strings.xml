@@ -79,14 +79,14 @@
     <string name="onboarding_history_on_a_map">Historie na\u00A0mapě</string>
     <string name="onboarding_what_do_images_look_like">Jak vypadají obrázky?</string>
     <string name="onboarding_single_image_title">Jeden obrázek</string>
-    <string name="onboarding_single_image_description">Ukazuje směr. Klepnutím zobrazíte detaily obrázku</string>
+    <string name="onboarding_single_image_description">Ukazuje směr. Klepnutím zobrazíte detaily obrázku.</string>
     <string name="onboarding_group_of_images_title">Skupina obrázků</string>
-    <string name="onboarding_group_of_images_description">Několik obrázků blízko sebe. Klepnutím se otevře celý seznam</string>
+    <string name="onboarding_group_of_images_description">Několik obrázků blízko sebe. Klepnutím se otevře celý seznam.</string>
     <string name="onboarding_cluster_of_images_title">Klastr obrázků</string>
-    <string name="onboarding_cluster_of_images_description">Velká skupina obrázků. Abyste viděli všechny, přibližte mapu</string>
-    <string name="onboarding_date">Všechno má polohu a\u00A0datum. Každému datu odpovídá určitá barva</string>
+    <string name="onboarding_cluster_of_images_description">Velká skupina obrázků. Abyste viděli všechny, přibližte mapu.</string>
+    <string name="onboarding_date">Všechno má polohu a\u00A0datum. Každému datu odpovídá určitá barva.</string>
     <string name="onboarding_pastvu">Rewind získává všechny historické fotografie, obrazy a\u00A0související data přes\u00A0API PastVu</string>
-    <string name="onboarding_location">Rewind potřebuje vaši polohu, aby vám mohl ukazovat fotografie a\u00A0obrazy v\u00A0okolí. I\u00A0bez\u00A0ní můžete aplikaci používat</string>
+    <string name="onboarding_location">Rewind potřebuje vaši polohu, aby vám mohl ukazovat fotografie a\u00A0obrazy v\u00A0okolí. I\u00A0bez\u00A0ní můžete aplikaci používat.</string>
 
     <!-- M14: then/now comparison -->
     <string name="action_compare">Porovnat</string>

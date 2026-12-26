@@ -79,14 +79,14 @@
     <string name="onboarding_history_on_a_map">Istorija na\u00A0mapi</string>
     <string name="onboarding_what_do_images_look_like">Kako izgledaju slike?</string>
     <string name="onboarding_single_image_title">Pojedinačna slika</string>
-    <string name="onboarding_single_image_description">Pokazuje smer. Dodirnite da biste videli detalje slike</string>
+    <string name="onboarding_single_image_description">Pokazuje smer. Dodirnite da biste videli detalje slike.</string>
     <string name="onboarding_group_of_images_title">Grupa slika</string>
-    <string name="onboarding_group_of_images_description">Nekoliko slika koje se nalaze blizu\u00A0jedna druge. Otvara punu listu kada se dodirne</string>
+    <string name="onboarding_group_of_images_description">Nekoliko slika koje se nalaze blizu\u00A0jedna druge. Otvara punu listu kada se dodirne.</string>
     <string name="onboarding_cluster_of_images_title">Klaster slika</string>
-    <string name="onboarding_cluster_of_images_description">Velika grupa slika. Da biste ih sve videli, potrebno je da zumirate</string>
-    <string name="onboarding_date">Svaka slika ima lokaciju i datum. Datumu odgovara boja</string>
+    <string name="onboarding_cluster_of_images_description">Velika grupa slika. Da biste ih sve videli, potrebno je da zumirate.</string>
+    <string name="onboarding_date">Svaka slika ima lokaciju i datum. Datumu odgovara boja.</string>
     <string name="onboarding_pastvu">Rewind koristi PastVu API za\u00A0dobijanje svih istorijskih fotografija, slika i njihovih pratećih podataka</string>
-    <string name="onboarding_location">Rewind treba vašu lokaciju da bi prikazivao fotografije i slike u\u00A0vašoj blizini. Bez\u00A0toga i dalje možete koristiti aplikaciju</string>
+    <string name="onboarding_location">Rewind treba vašu lokaciju da bi prikazivao fotografije i slike u\u00A0vašoj blizini. Bez\u00A0toga i dalje možete koristiti aplikaciju.</string>
 
     <!-- M14: then/now comparison -->
     <string name="action_compare">Uporedi</string>

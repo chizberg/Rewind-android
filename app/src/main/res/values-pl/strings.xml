@@ -79,14 +79,14 @@
     <string name="onboarding_history_on_a_map">Historia na\u00A0mapie</string>
     <string name="onboarding_what_do_images_look_like">Jak wyglądają obrazy?</string>
     <string name="onboarding_single_image_title">Jeden obraz</string>
-    <string name="onboarding_single_image_description">Pokazuje kierunek. Stuknij, aby zobaczyć szczegóły obrazu</string>
+    <string name="onboarding_single_image_description">Pokazuje kierunek. Stuknij, aby zobaczyć szczegóły obrazu.</string>
     <string name="onboarding_group_of_images_title">Grupa obrazów</string>
-    <string name="onboarding_group_of_images_description">Kilka obrazów blisko siebie. Po\u00A0stuknięciu otwiera pełną listę</string>
+    <string name="onboarding_group_of_images_description">Kilka obrazów blisko siebie. Po\u00A0stuknięciu otwiera pełną listę.</string>
     <string name="onboarding_cluster_of_images_title">Klaster obrazów</string>
-    <string name="onboarding_cluster_of_images_description">Duża grupa obrazów. Aby zobaczyć wszystkie, przybliż mapę</string>
-    <string name="onboarding_date">Wszystko ma lokalizację i\u00A0datę. Każdej dacie odpowiada kolor</string>
+    <string name="onboarding_cluster_of_images_description">Duża grupa obrazów. Aby zobaczyć wszystkie, przybliż mapę.</string>
+    <string name="onboarding_date">Wszystko ma lokalizację i\u00A0datę. Każdej dacie odpowiada kolor.</string>
     <string name="onboarding_pastvu">Rewind korzysta z\u00A0API PastVu, aby pozyskiwać wszystkie historyczne zdjęcia, obrazy i\u00A0powiązane z\u00A0nimi dane</string>
-    <string name="onboarding_location">Rewind potrzebuje Twojej lokalizacji, aby pokazywać zdjęcia i\u00A0obrazy w\u00A0pobliżu. Bez\u00A0niej też możesz korzystać z\u00A0aplikacji</string>
+    <string name="onboarding_location">Rewind potrzebuje Twojej lokalizacji, aby pokazywać zdjęcia i\u00A0obrazy w\u00A0pobliżu. Bez\u00A0niej też możesz korzystać z\u00A0aplikacji.</string>
 
     <!-- M14: then/now comparison -->
     <string name="action_compare">Porównaj</string>

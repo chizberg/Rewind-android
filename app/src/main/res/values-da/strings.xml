@@ -79,14 +79,14 @@
     <string name="onboarding_history_on_a_map">Historie på\u00A0et kort</string>
     <string name="onboarding_what_do_images_look_like">Hvordan ser billederne ud?</string>
     <string name="onboarding_single_image_title">Et enkelt billede</string>
-    <string name="onboarding_single_image_description">Viser retningen. Åbner oplysninger om\u00A0billedet ved\u00A0tryk</string>
+    <string name="onboarding_single_image_description">Viser retningen. Åbner oplysninger om\u00A0billedet ved\u00A0tryk.</string>
     <string name="onboarding_group_of_images_title">Billedgruppe</string>
-    <string name="onboarding_group_of_images_description">Flere billeder tæt på\u00A0hinanden. Åbner hele listen ved\u00A0tryk</string>
+    <string name="onboarding_group_of_images_description">Flere billeder tæt på\u00A0hinanden. Åbner hele listen ved\u00A0tryk.</string>
     <string name="onboarding_cluster_of_images_title">Billedklynge</string>
-    <string name="onboarding_cluster_of_images_description">En stor gruppe billeder. Hvis du vil se dem alle, skal du zoome ind</string>
-    <string name="onboarding_date">Alt har en lokalitet og en dato. Hver dato har sin egen farve</string>
+    <string name="onboarding_cluster_of_images_description">En stor gruppe billeder. Hvis du vil se dem alle, skal du zoome ind.</string>
+    <string name="onboarding_date">Alt har en lokalitet og en dato. Hver dato har sin egen farve.</string>
     <string name="onboarding_pastvu">Rewind bruger PastVu-API’et til\u00A0at hente alle historiske fotos, malerier og tilhørende data</string>
-    <string name="onboarding_location">Rewind skal bruge din lokalitet for\u00A0at vise fotos og malerier i\u00A0nærheden af\u00A0dig. Uden\u00A0den kan du stadig bruge appen</string>
+    <string name="onboarding_location">Rewind skal bruge din lokalitet for\u00A0at vise fotos og malerier i\u00A0nærheden af\u00A0dig. Uden\u00A0den kan du stadig bruge appen.</string>
 
     <!-- M14: then/now comparison -->
     <string name="action_compare">Sammenlign</string>

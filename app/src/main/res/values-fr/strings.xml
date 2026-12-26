@@ -79,14 +79,14 @@
     <string name="onboarding_history_on_a_map">Histoire sur\u00A0une carte</string>
     <string name="onboarding_what_do_images_look_like">Comment les images apparaissent-elles\u00A0?</string>
     <string name="onboarding_single_image_title">Image unique</string>
-    <string name="onboarding_single_image_description">Indique la direction. Vous pouvez voir les détails de\u00A0l’image en\u00A0appuyant dessus</string>
+    <string name="onboarding_single_image_description">Indique la direction. Vous pouvez voir les détails de\u00A0l’image en\u00A0appuyant dessus.</string>
     <string name="onboarding_group_of_images_title">Groupe d’images</string>
-    <string name="onboarding_group_of_images_description">Plusieurs images proches les unes des autres. Ouvre une liste complète lorsqu’on appuie dessus</string>
+    <string name="onboarding_group_of_images_description">Plusieurs images proches les unes des autres. Ouvre une liste complète lorsqu’on appuie dessus.</string>
     <string name="onboarding_cluster_of_images_title">Groupe d’images</string>
-    <string name="onboarding_cluster_of_images_description">Un grand groupe d’images. Pour\u00A0toutes les voir, vous devez zoomer</string>
-    <string name="onboarding_date">Chaque image a une localisation et une date. La date a une couleur correspondante</string>
+    <string name="onboarding_cluster_of_images_description">Un grand groupe d’images. Pour\u00A0toutes les voir, vous devez zoomer.</string>
+    <string name="onboarding_date">Chaque image a une localisation et une date. La date a une couleur correspondante.</string>
     <string name="onboarding_pastvu">Rewind utilise l’API PastVu pour\u00A0obtenir toutes les photos historiques, peintures et leurs données associées</string>
-    <string name="onboarding_location">Rewind a besoin de\u00A0votre position pour\u00A0afficher les photos et peintures près de\u00A0vous. Sans\u00A0cela, vous pouvez quand même utiliser l’app</string>
+    <string name="onboarding_location">Rewind a besoin de\u00A0votre position pour\u00A0afficher les photos et peintures près de\u00A0vous. Sans\u00A0cela, vous pouvez quand même utiliser l’app.</string>
 
     <!-- M14: then/now comparison -->
     <string name="action_compare">Comparer</string>

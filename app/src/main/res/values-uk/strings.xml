@@ -79,14 +79,14 @@
     <string name="onboarding_history_on_a_map">Історія на\u00A0карті</string>
     <string name="onboarding_what_do_images_look_like">Як виглядають зображення?</string>
     <string name="onboarding_single_image_title">Одне зображення</string>
-    <string name="onboarding_single_image_description">Показує напрямок. Щоб переглянути деталі зображення, торкніться його</string>
+    <string name="onboarding_single_image_description">Показує напрямок. Щоб переглянути деталі зображення, торкніться його.</string>
     <string name="onboarding_group_of_images_title">Група зображень</string>
-    <string name="onboarding_group_of_images_description">Декілька зображень, які знаходяться поруч. Відкриває повний список при\u00A0дотику</string>
+    <string name="onboarding_group_of_images_description">Декілька зображень, які знаходяться поруч. Відкриває повний список при\u00A0дотику.</string>
     <string name="onboarding_cluster_of_images_title">Кластер зображень</string>
-    <string name="onboarding_cluster_of_images_description">Велика група зображень. Щоб переглянути їх усі, потрібно наблизити</string>
-    <string name="onboarding_date">Кожне зображення має локацію та дату. Даті відповідає колір</string>
+    <string name="onboarding_cluster_of_images_description">Велика група зображень. Щоб переглянути їх усі, потрібно наблизити.</string>
+    <string name="onboarding_date">Кожне зображення має локацію та дату. Даті відповідає колір.</string>
     <string name="onboarding_pastvu">Rewind використовує PastVu API для\u00A0отримання всіх історичних фотографій, картин та повʼязаних з\u00A0ними даних</string>
-    <string name="onboarding_location">Rewind потребує вашу локацію, щоб показувати фотографії та картини поблизу. Без\u00A0цього доступу застосунок теж можна використовувати</string>
+    <string name="onboarding_location">Rewind потребує вашу локацію, щоб показувати фотографії та картини поблизу. Без\u00A0цього доступу застосунок теж можна використовувати.</string>
 
     <!-- M14: then/now comparison -->
     <string name="action_compare">Порівняти</string>

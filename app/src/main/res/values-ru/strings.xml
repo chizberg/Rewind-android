@@ -79,14 +79,14 @@
     <string name="onboarding_history_on_a_map">История на\u00A0карте</string>
     <string name="onboarding_what_do_images_look_like">Как выглядят изображения?</string>
     <string name="onboarding_single_image_title">Одна картинка</string>
-    <string name="onboarding_single_image_description">Показывает направление. По\u00A0касанию открывает детали изображения</string>
+    <string name="onboarding_single_image_description">Показывает направление. По\u00A0касанию открывает детали изображения.</string>
     <string name="onboarding_group_of_images_title">Группа картинок</string>
-    <string name="onboarding_group_of_images_description">Несколько изображений, которые находятся рядом. По\u00A0касанию откроется список</string>
+    <string name="onboarding_group_of_images_description">Несколько изображений, которые находятся рядом. По\u00A0касанию откроется список.</string>
     <string name="onboarding_cluster_of_images_title">Кластер картинок</string>
-    <string name="onboarding_cluster_of_images_description">Большая группа изображений. Нужно приблизить, чтобы увидеть все</string>
-    <string name="onboarding_date">У\u00A0всего есть локация и дата. Дате соответствует цвет</string>
+    <string name="onboarding_cluster_of_images_description">Большая группа изображений. Нужно приблизить, чтобы увидеть все.</string>
+    <string name="onboarding_date">У\u00A0всего есть локация и дата. Дате соответствует цвет.</string>
     <string name="onboarding_pastvu">Rewind использует PastVu API для\u00A0получения всех исторических фотографий, картин и данных о\u00A0них</string>
-    <string name="onboarding_location">Rewind нужна ваша локация, чтобы показывать фотографии и картины рядом. Без\u00A0этого доступа приложение тоже можно использовать</string>
+    <string name="onboarding_location">Rewind нужна ваша локация, чтобы показывать фотографии и картины рядом. Без\u00A0этого доступа приложение тоже можно использовать.</string>
 
     <!-- M14: then/now comparison -->
     <string name="action_compare">Сравнить</string>

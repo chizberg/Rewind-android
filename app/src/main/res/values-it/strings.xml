@@ -79,14 +79,14 @@
     <string name="onboarding_history_on_a_map">La storia su\u00A0una mappa</string>
     <string name="onboarding_what_do_images_look_like">Che aspetto hanno le immagini?</string>
     <string name="onboarding_single_image_title">Immagine singola</string>
-    <string name="onboarding_single_image_description">Indica la direzione. Tocca per\u00A0vedere i dettagli dell’immagine</string>
+    <string name="onboarding_single_image_description">Indica la direzione. Tocca per\u00A0vedere i dettagli dell’immagine.</string>
     <string name="onboarding_group_of_images_title">Gruppo di\u00A0immagini</string>
-    <string name="onboarding_group_of_images_description">Diverse immagini vicine tra\u00A0loro. Toccandole si apre l’elenco completo</string>
+    <string name="onboarding_group_of_images_description">Diverse immagini vicine tra\u00A0loro. Toccandole si apre l’elenco completo.</string>
     <string name="onboarding_cluster_of_images_title">Cluster di\u00A0immagini</string>
-    <string name="onboarding_cluster_of_images_description">Un gruppo molto grande di\u00A0immagini. Per\u00A0vederle tutte devi ingrandire la mappa</string>
-    <string name="onboarding_date">Ogni immagine ha una posizione e una data. A\u00A0ogni data corrisponde un colore</string>
+    <string name="onboarding_cluster_of_images_description">Un gruppo molto grande di\u00A0immagini. Per\u00A0vederle tutte devi ingrandire la mappa.</string>
+    <string name="onboarding_date">Ogni immagine ha una posizione e una data. A\u00A0ogni data corrisponde un colore.</string>
     <string name="onboarding_pastvu">Rewind usa l’API di\u00A0PastVu per\u00A0ottenere tutte le foto storiche, i dipinti e i dati associati</string>
-    <string name="onboarding_location">Rewind ha bisogno della\u00A0tua posizione per\u00A0mostrarti foto e dipinti vicino a\u00A0te. Senza\u00A0di\u00A0essa puoi comunque usare l’app</string>
+    <string name="onboarding_location">Rewind ha bisogno della\u00A0tua posizione per\u00A0mostrarti foto e dipinti vicino a\u00A0te. Senza\u00A0di\u00A0essa puoi comunque usare l’app.</string>
 
     <!-- M14: then/now comparison -->
     <string name="action_compare">Confronta</string>
