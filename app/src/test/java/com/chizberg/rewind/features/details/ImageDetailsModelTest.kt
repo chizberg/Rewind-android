@@ -9,6 +9,7 @@ import com.chizberg.rewind.colorization.ColorlessModel
 import com.chizberg.rewind.colorization.WatermarkedImage
 import com.chizberg.rewind.colorization.grayImage
 import com.chizberg.rewind.colorization.image.ABPlanes
+import com.chizberg.rewind.colorization.image.ArgbImage
 import com.chizberg.rewind.colorization.image.GrayPlane
 import com.chizberg.rewind.colorization.image.PlaneSize
 import com.chizberg.rewind.colorization.tinyPhoto
@@ -225,7 +226,8 @@ class ImageDetailsModelTest {
 
     /**
      * The model sees the photo without its watermark strip, and the strip comes back under the
-     * colorized result — a 2×2 photo over a 2×1 strip gives a 2×3 result from a 2×2 gray frame.
+     * colorized result above the colorization mark — a 2×2 photo over a 2×1 strip gives a 2×4
+     * result from a 2×2 gray frame.
      */
     @Test
     fun colorizeRunsTheModelOnTheContentAndKeepsTheResult() =
@@ -243,7 +245,7 @@ class ImageDetailsModelTest {
             assertTrue(eventually { state.value.colorizationState is ColorizationState.Ready })
             val result = (model.state.value.colorizationState as ColorizationState.Ready).colorized
             assertEquals(2, result.width)
-            assertEquals(3, result.height)
+            assertEquals(4, result.height)
             assertEquals(PlaneSize(2, 2), colorizationModel.receivedGray?.size)
             assertNull(model.state.value.colorizationPicker)
         }
@@ -407,6 +409,7 @@ private class Harness(
             shareImage = {},
             translate = translate,
             colorizationModel = { colorizationModel },
+            colorizationMark = { w, h -> ArgbImage(w, h, IntArray(w * h)) },
             extractModelImage = { details -> mockImage(cid = details.cid) },
             scope = scope,
         )

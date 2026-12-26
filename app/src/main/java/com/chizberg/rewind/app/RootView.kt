@@ -1,15 +1,58 @@
 package com.chizberg.rewind.app
 
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.StarOutline
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationItemIconPosition
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chizberg.rewind.R
 import com.chizberg.rewind.features.details.ui.ImageDetailsView
+import com.chizberg.rewind.features.imagelist.ImageListAction
 import com.chizberg.rewind.features.imagelist.ui.ImageListView
 import com.chizberg.rewind.features.map.AnnotationValue
 import com.chizberg.rewind.features.map.LocationAction
@@ -19,8 +62,11 @@ import com.chizberg.rewind.features.map.ui.RewindMap
 import com.chizberg.rewind.features.onboarding.ui.OnboardingView
 import com.chizberg.rewind.features.search.ui.SearchView
 import com.chizberg.rewind.features.settings.ui.SettingsView
+import com.chizberg.rewind.ui.LocalTabBarInset
 import com.chizberg.rewind.ui.Overlay
 import com.chizberg.rewind.ui.OverlayHost
+import com.chizberg.rewind.ui.isCompactHeight
+import com.chizberg.rewind.ui.verticalHingeStart
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -29,10 +75,10 @@ private const val THUMBNAIL_SOURCE = "thumbnail"
 
 /**
  * The app's root. Port of iOS `RootView`: the map with its controls, plus state-managed overlays on
- * top (image details, the image list, the place search, the settings screen, the first-run
- * onboarding, alerts). The [AppGraph] is held by [RewindViewModel], so it — and all the loaded map
- * state — survives activity recreation (rotation, or a recreate while the process lives) instead of
- * being rebuilt. The camera restores separately from saved instance state (maps-compose's
+ * top (image details, the image list, the place search, the first-run onboarding, alerts). The
+ * [AppGraph] is held by [RewindViewModel], so it — and all the loaded map state — survives
+ * activity recreation (rotation, or a recreate while the process lives) instead of being rebuilt.
+ * The camera restores separately from saved instance state (maps-compose's
  * `rememberCameraPositionState` is `rememberSaveable`).
  *
  * [RewindMap] is composed here permanently, never as a navigation destination, and overlays are
@@ -99,40 +145,98 @@ fun RootView(modifier: Modifier = Modifier) {
         OverlayHost(
             modifier = modifier,
             base = {
-                RewindMap(
-                    mapModel = graph.mapModel,
-                    imageLoader = graph.imageLoader,
-                    scheme = appState.gradientScheme,
-                    focusRequests = graph.focusRequests,
-                    openClusterPreviews = graph.openClusterPreviews,
-                    sorting = sorting,
-                    onSortingChange = { graph.imageSorting.value = it },
-                    onImageClick = {
-                        graph.appModel(AppAction.ImageDetails.Present(it, THUMBNAIL_SOURCE))
-                    },
-                    onAnnotationClick = { annotation ->
-                        presentAnnotation(annotation) { graph.appModel(it) }
-                    },
-                    onLocalClusterClick = { cluster ->
-                        graph.appModel(
-                            AppAction.ImageList.Present(cluster.images, R.string.cluster),
+                val tabStates = rememberSaveableStateHolder()
+                Scaffold(
+                    containerColor = Color.Transparent,
+                    contentWindowInsets = WindowInsets(0),
+                    bottomBar = {
+                        TabBar(
+                            selected = appState.selectedTab,
+                            onSelect = { graph.appModel(AppAction.SelectTab(it)) },
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     },
-                    onFavoritesClick = { graph.appModel(AppAction.ImageList.PresentFavorites) },
-                    onSearchClick = { graph.appModel(AppAction.Search.Present) },
-                    onSettingsClick = { graph.appModel(AppAction.Settings.Present) },
-                    // Port of iOS's `.task { if appStore.onboardingStore == nil { … } }`: while the
-                    // onboarding is up the map must NOT announce itself, or the system location
-                    // dialog would pop over the welcome screen — something iOS never does.
-                    // Finishing the onboarding sends the action by hand instead (see
-                    // `AppGraph.onFinish`).
-                    onMapLoaded = {
-                        if (appState.onboardingModel == null) {
-                            graph.mapModel(MapAction.External.Ui.MapViewLoaded)
+                ) { padding ->
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .consumeWindowInsets(
+                                WindowInsets.systemBars.only(WindowInsetsSides.Bottom),
+                            ),
+                    ) {
+                        CompositionLocalProvider(
+                            LocalTabBarInset provides padding.calculateBottomPadding(),
+                        ) {
+                            RewindMap(
+                                mapModel = graph.mapModel,
+                                imageLoader = graph.imageLoader,
+                                scheme = appState.gradientScheme,
+                                focusRequests = graph.focusRequests,
+                                openClusterPreviews = graph.openClusterPreviews,
+                                sorting = sorting,
+                                onSortingChange = { graph.imageSorting.value = it },
+                                onImageClick = {
+                                    graph.appModel(
+                                        AppAction.ImageDetails.Present(it, THUMBNAIL_SOURCE),
+                                    )
+                                },
+                                onAnnotationClick = { annotation ->
+                                    presentAnnotation(annotation) { graph.appModel(it) }
+                                },
+                                onLocalClusterClick = { cluster ->
+                                    graph.appModel(
+                                        AppAction.ImageList.Present(
+                                            cluster.images,
+                                            R.string.cluster,
+                                        ),
+                                    )
+                                },
+                                onSearchClick = { graph.appModel(AppAction.Search.Present) },
+                                onShowList = {
+                                    graph.appModel(
+                                        AppAction.ImageList.Present(it, R.string.on_the_map),
+                                    )
+                                },
+                                // Port of iOS's `.task { if appStore.onboardingStore == nil { … } }`: while
+                                // the onboarding is up the map must NOT announce itself, or the system
+                                // location dialog would pop over the welcome screen — something iOS never
+                                // does. Finishing the onboarding sends the action by hand instead (see
+                                // `AppGraph.onFinish`).
+                                onMapLoaded = {
+                                    if (appState.onboardingModel == null) {
+                                        graph.mapModel(MapAction.External.Ui.MapViewLoaded)
+                                    }
+                                },
+                                handlesBack = appState.selectedTab == AppTab.Map,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            when (appState.selectedTab) {
+                                AppTab.Map -> Unit
+                                AppTab.Favorites ->
+                                    tabStates.SaveableStateProvider(AppTab.Favorites) {
+                                        ImageListView(
+                                            model = graph.favoritesList,
+                                            scheme = appState.gradientScheme,
+                                            maxRange = maxRange,
+                                            onDismiss = null,
+                                            onImageClick = {
+                                                graph.appModel(
+                                                    AppAction.ImageDetails.Present(
+                                                        it,
+                                                        THUMBNAIL_SOURCE,
+                                                    ),
+                                                )
+                                            },
+                                        )
+                                    }
+                                AppTab.Settings -> appState.settingsModel?.let { SettingsView(it) }
+                            }
                         }
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                )
+                    }
+                }
+                BackHandler(enabled = appState.selectedTab != AppTab.Map) {
+                    graph.appModel(AppAction.SelectTab(AppTab.Map))
+                }
             },
             overlays = {
                 // Pin-opened details and the list are mutually-exclusive layers over the map; each
@@ -159,6 +263,7 @@ fun RootView(modifier: Modifier = Modifier) {
                         scheme = appState.gradientScheme,
                         maxRange = maxRange,
                         onDismiss = { graph.appModel(AppAction.ImageList.Dismiss) },
+                        onImageClick = { listModel(ImageListAction.PresentImage(it)) },
                     )
                 }
 
@@ -171,16 +276,6 @@ fun RootView(modifier: Modifier = Modifier) {
                     SearchView(
                         model = searchModel,
                         onDismiss = { graph.appModel(AppAction.Search.Dismiss) },
-                    )
-                }
-
-                Overlay(
-                    target = appState.settingsModel,
-                    onBack = { graph.appModel(AppAction.Settings.Dismiss) },
-                ) { settingsModel ->
-                    SettingsView(
-                        model = settingsModel,
-                        onDismiss = { graph.appModel(AppAction.Settings.Dismiss) },
                     )
                 }
 
@@ -226,3 +321,84 @@ private fun presentAnnotation(
         }
     image?.let { dispatch(AppAction.ImageDetails.Present(it, THUMBNAIL_SOURCE)) }
 }
+
+@get:StringRes
+private val AppTab.label: Int
+    get() =
+        when (this) {
+            AppTab.Map -> R.string.map
+            AppTab.Favorites -> R.string.list_favorites
+            AppTab.Settings -> R.string.settings
+        }
+
+private fun AppTab.icon(selected: Boolean): ImageVector =
+    when (this) {
+        AppTab.Map -> if (selected) Icons.Rounded.Map else Icons.Outlined.Map
+        AppTab.Favorites -> if (selected) Icons.Rounded.Star else Icons.Rounded.StarOutline
+        AppTab.Settings -> if (selected) Icons.Rounded.Settings else Icons.Outlined.Settings
+    }
+
+@Composable
+private fun TabBar(
+    selected: AppTab,
+    onSelect: (AppTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val compactHeight = isCompactHeight()
+    val insets =
+        WindowInsets.systemBars
+            .union(WindowInsets.displayCutout)
+            .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+    val startInset = insets.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
+    val mapStart = verticalHingeStart()?.let { (it - startInset).coerceAtLeast(0.dp) } ?: 0.dp
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shadowElevation = 6.dp,
+        modifier =
+            modifier
+                .windowInsetsPadding(insets)
+                .padding(start = mapStart)
+                .wrapContentWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
+                .widthIn(
+                    max =
+                        (if (compactHeight) StartItemWidth else ItemWidth) * AppTab.entries.size,
+                ),
+    ) {
+        ShortNavigationBar(
+            modifier = Modifier.padding(4.dp),
+            containerColor = Color.Transparent,
+            windowInsets = WindowInsets(0),
+        ) {
+            AppTab.entries.forEach { tab ->
+                ShortNavigationBarItem(
+                    selected = tab == selected,
+                    onClick = { onSelect(tab) },
+                    icon = { Icon(tab.icon(selected = tab == selected), null) },
+                    label = {
+                        Text(
+                            stringResource(tab.label),
+                            modifier = Modifier.padding(horizontal = 2.dp),
+                            maxLines = 1,
+                            autoSize =
+                                TextAutoSize.StepBased(
+                                    minFontSize = 5.sp,
+                                    maxFontSize = LocalTextStyle.current.fontSize,
+                                ),
+                        )
+                    },
+                    iconPosition =
+                        if (compactHeight) {
+                            NavigationItemIconPosition.Start
+                        } else {
+                            NavigationItemIconPosition.Top
+                        },
+                )
+            }
+        }
+    }
+}
+
+private val ItemWidth = 96.dp
+private val StartItemWidth = 136.dp

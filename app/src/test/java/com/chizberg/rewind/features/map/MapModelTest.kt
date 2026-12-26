@@ -11,6 +11,7 @@ import com.chizberg.rewind.domain.ModelCluster
 import com.chizberg.rewind.domain.ModelImage
 import com.chizberg.rewind.domain.Region
 import com.chizberg.rewind.domain.Span
+import com.chizberg.rewind.features.map.MapAction.External.Ui.Sidebar
 import com.chizberg.rewind.network.AnnotationLoadingParams
 import com.chizberg.rewind.network.Remote
 import kotlinx.coroutines.CompletableDeferred
@@ -24,6 +25,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -597,6 +599,123 @@ class MapModelTest {
                 Minimization.Minimized(byUser = true),
                 model.state.value.controls.minimization,
             )
+        }
+
+    @Test
+    fun layoutChangeAppliesDeferredRegionAndResetsSheet() =
+        reducerTest { scope ->
+            val remote = FakeAnnotationsRemote()
+            val model =
+                makeMapModel(remote.asRemote, onLoadFailed = {}, scope = scope, now = { 0.0 })
+
+            model(
+                MapAction.External.Ui.Sheet
+                    .SetDetent(SheetDetent.Fullscreen),
+            )
+            model.loadRegion(zoom = 13)
+            advanceUntilIdle()
+            assertNotNull(model.state.value.deferredRegion)
+            model(MapAction.External.WindowSizeChanged(showsSidebar = true))
+            advanceUntilIdle()
+            assertEquals(1, remote.loadCount)
+            assertEquals(PreviewsLayout.Sidebar, model.state.value.previewsLayout)
+            assertEquals(ToolbarKind.Map, model.state.value.toolbarKind)
+
+            model.loadRegion(zoom = 13, latOffset = 1.0)
+            advanceUntilIdle()
+            assertEquals(2, remote.loadCount)
+
+            model(Sidebar.InsetsChanged(MapInsets(start = 300f, bottom = 0f)))
+            model(MapAction.External.WindowSizeChanged(showsSidebar = false))
+            val state = model.state.value
+            assertEquals(MapState.initial.previewsLayout, state.previewsLayout)
+            assertEquals(MapState.initial.sheetDetent, state.sheetDetent)
+            assertEquals(MapState.initial.mapInsets, state.mapInsets)
+            assertEquals(ToolbarKind.Map, state.toolbarKind)
+        }
+
+    @Test
+    fun sidebarWidthAndVisibilitySurviveSheetLayout() =
+        reducerTest { scope ->
+            val model =
+                makeMapModel(FakeAnnotationsRemote().asRemote, onLoadFailed = {}, scope = scope)
+
+            model(MapAction.External.WindowSizeChanged(showsSidebar = true))
+            model(Sidebar.SetVisibility(SidebarVisibility.Hidden))
+            model(Sidebar.Resized(widthFraction = 0.3f))
+            model(MapAction.External.WindowSizeChanged(showsSidebar = false))
+            assertEquals(MapState.initial.previewsLayout, model.state.value.previewsLayout)
+            model(MapAction.External.WindowSizeChanged(showsSidebar = true))
+            assertEquals(PreviewsLayout.Sidebar, model.state.value.previewsLayout)
+            assertEquals(SidebarState(0.3f, SidebarVisibility.Hidden), model.state.value.sidebar)
+        }
+
+    @Test
+    fun scrolledSidebarBecomesFullscreenSheetThatKeepsRegion() =
+        reducerTest { scope ->
+            val model =
+                makeMapModel(FakeAnnotationsRemote().asRemote, onLoadFailed = {}, scope = scope)
+
+            model(MapAction.External.WindowSizeChanged(showsSidebar = true))
+            model(MapAction.External.Ui.ListPositionChanged(ListPosition.Scrolled))
+            model(MapAction.External.WindowSizeChanged(showsSidebar = false))
+            assertEquals(SheetDetent.Fullscreen, model.state.value.sheetDetent)
+            assertEquals(ToolbarKind.Sheet, model.state.value.toolbarKind)
+
+            model.loadRegion(zoom = 13)
+            advanceUntilIdle()
+            assertNotNull(model.state.value.deferredRegion)
+
+            model(MapAction.External.WindowSizeChanged(showsSidebar = true))
+            model(Sidebar.SetVisibility(SidebarVisibility.Hidden))
+            model(MapAction.External.WindowSizeChanged(showsSidebar = false))
+            assertEquals(SheetDetent.Normal, model.state.value.sheetDetent)
+        }
+
+    @Test
+    fun loadCancelledByScrolledSidebarRunsAfterSheetLeavesFullscreen() =
+        reducerTest { scope ->
+            val remote = FakeAnnotationsRemote()
+            val model =
+                makeMapModel(remote.asRemote, onLoadFailed = {}, scope = scope, now = { 0.0 })
+            model(MapAction.External.WindowSizeChanged(showsSidebar = true))
+
+            remote.response =
+                (0 until 3).map {
+                    img(
+                        it + 1,
+                        centerCellLat(10) + it,
+                        centerCellLon(10),
+                        zoom = 10,
+                        year =
+                            1900 + it,
+                    )
+                } to emptyList()
+            model.loadRegion(zoom = 10)
+            advanceUntilIdle()
+            assertEquals(3, model.state.value.currentRegionImages.size)
+            val shownImages = model.state.value.currentRegionImages
+
+            remote.gateNextCall = true
+            remote.response =
+                (0 until 2).map {
+                    img(it + 100, centerCellLat(12) + it, centerCellLon(12), zoom = 12, year = 2000)
+                } to emptyList()
+            model.loadRegion(zoom = 12)
+            advanceUntilIdle()
+            assertEquals(2, remote.loadCount)
+            model(MapAction.External.Ui.ListPositionChanged(ListPosition.Scrolled))
+            model(MapAction.External.WindowSizeChanged(showsSidebar = false))
+            assertFalse(model.state.value.isLoading)
+            assertEquals(shownImages, model.state.value.currentRegionImages)
+
+            model(
+                MapAction.External.Ui.Sheet
+                    .StateChanged(SheetDetent.Normal, SHEET_NORMAL_HEIGHT, false),
+            )
+            advanceUntilIdle()
+            assertEquals(3, remote.loadCount)
+            assertEquals(12, remote.receivedParams[2].zoom)
         }
 
     @Ignore("focusOn action not ported yet")

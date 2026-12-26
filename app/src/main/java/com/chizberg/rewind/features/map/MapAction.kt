@@ -78,6 +78,24 @@ sealed interface MapAction {
                     val detent: SheetDetent,
                 ) : Sheet
             }
+
+            data class ListPositionChanged(
+                val position: ListPosition,
+            ) : Ui
+
+            sealed interface Sidebar : Ui {
+                data class InsetsChanged(
+                    val insets: MapInsets,
+                ) : Sidebar
+
+                data class SetVisibility(
+                    val visibility: SidebarVisibility,
+                ) : Sidebar
+
+                data class Resized(
+                    val widthFraction: Float,
+                ) : Sidebar
+            }
         }
 
         /**
@@ -86,6 +104,10 @@ sealed interface MapAction {
          */
         data class NewLocationState(
             val locationState: LocationState,
+        ) : External
+
+        data class WindowSizeChanged(
+            val showsSidebar: Boolean,
         ) : External
     }
 

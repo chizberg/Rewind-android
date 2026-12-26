@@ -19,6 +19,8 @@
     <string name="action_find_route">Бағыт табу</string>
     <string name="list_favorites">Таңдаулылар</string>
     <string name="cluster">Суреттер тобы</string>
+    <string name="on_the_map">Картада</string>
+    <string name="sidebar">Бүйірлік тақта</string>
     <string name="list_empty">Әзірше бұл жерде ештеңе жоқ</string>
     <string name="image_kind_photos">Фотосуреттер</string>
     <string name="image_kind_paintings">Картиналар</string>
@@ -35,11 +37,11 @@
     <string name="search_insert_suggest">Сұрауға енгізу</string>
     <string name="search_clear">Тазалау</string>
     <string name="go_to_settings">Баптауларды ашу</string>
-    <string name="my_location">Менің орналасқан жерім</string>
+    <string name="my_location">Менің орным</string>
 
     <!-- M13: settings screen -->
     <string name="settings">Параметрлер</string>
-    <string name="settings_section_map">Карта</string>
+    <string name="map">Карта</string>
     <string name="settings_open_cluster_previews">Үлкен кластер алдын ала көрінісін түрту арқылы ашу</string>
     <string name="settings_section_gradient_picker">Градиент таңдағыш</string>
     <string name="settings_section_pastvu">PastVu</string>
@@ -50,6 +52,7 @@
     <string name="settings_section_about">Қолданба туралы</string>
     <string name="settings_contact_developer">Әзірлеушіге хабарласу</string>
     <string name="settings_view_source_code">Бастапқы кодты көру</string>
+    <string name="settings_privacy_policy">Құпиялылық саясаты</string>
     <string name="settings_made_by">"Жасаған: "</string>
     <string name="settings_with_help_from">көмектескендер:</string>
 
@@ -118,7 +121,7 @@
     <string name="colorization_feature_lead">Кез келген ақ-қара суретке бірнеше секундта түс беріңіз.</string>
     <string name="colorization_feature_free">Тегін, тіркелудің қажеті жоқ</string>
     <string name="colorization_feature_download_once">Модель бір рет қана жүктеледі</string>
-    <string name="colorization_feature_seconds">Бір сурет шамамен 3–10 секундта боялады</string>
+    <string name="colorization_feature_seconds">Бір сурет шамамен 3–10\u00A0секундта боялады</string>
     <string name="colorization_feature_delete_anytime">Модельді қалаған уақытта жоюға болады</string>
     <string name="colorization_no_color">Модель түс қоса алмаған сияқты. Модельдер қателесуі мүмкін, басқасын байқап көріңіз.</string>
     <string name="colorization_only_tint">Сурет бұрынғыдан қанық бола қойған жоқ сияқты. Модельдер қателесуі мүмкін, басқасын байқап көріңіз.</string>

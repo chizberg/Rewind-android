@@ -43,7 +43,7 @@ private const val GOOGLE_MAPS_API = "https://maps.googleapis.com/maps/api"
 const val TRANSLATION_API_HOST = "translation.googleapis.com"
 private const val TRANSLATION_API = "https://$TRANSLATION_API_HOST/language/translate/v2"
 
-private fun isLocalWork(zoom: Int): Boolean = zoom >= 17
+internal fun isLocalWork(zoom: Int): Boolean = zoom >= 17
 
 // encodeDefaults so geometry.type = "Polygon" is emitted (kotlinx omits defaults by default).
 private val paramsJson = Json { encodeDefaults = true }

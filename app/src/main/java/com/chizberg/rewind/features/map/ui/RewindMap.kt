@@ -1,36 +1,54 @@
 package com.chizberg.rewind.features.map.ui
 
 import android.graphics.Bitmap
+import android.graphics.Point
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.ImageLoader
 import com.chizberg.rewind.R
@@ -46,20 +64,34 @@ import com.chizberg.rewind.domain.zoom
 import com.chizberg.rewind.features.imagelist.ui.EmptyListPlaceholder
 import com.chizberg.rewind.features.map.AnnotationValue
 import com.chizberg.rewind.features.map.CameraFocus
+import com.chizberg.rewind.features.map.ListPosition
 import com.chizberg.rewind.features.map.MapAction
+import com.chizberg.rewind.features.map.MapAction.External.Ui.Sidebar
+import com.chizberg.rewind.features.map.MapInsets
 import com.chizberg.rewind.features.map.MapState
+import com.chizberg.rewind.features.map.Mercator
+import com.chizberg.rewind.features.map.PreviewsLayout
+import com.chizberg.rewind.features.map.SidebarVisibility
 import com.chizberg.rewind.features.map.ToolbarKind
 import com.chizberg.rewind.features.map.coordinate
 import com.chizberg.rewind.features.map.key
+import com.chizberg.rewind.ui.LocalTabBarInset
+import com.chizberg.rewind.ui.isCompactHeight
+import com.chizberg.rewind.ui.verticalHingeStart
 import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.Projection
 import com.google.android.gms.maps.model.BitmapDescriptor
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
+import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.LatLngBounds
 import com.google.maps.android.compose.ComposeMapColorScheme
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.GoogleMapComposable
+import com.google.maps.android.compose.MapEffect
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
+import com.google.maps.android.compose.MapsComposeExperimentalApi
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberUpdatedMarkerState
@@ -67,7 +99,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 // Europe and Africa — mirrors the iOS RewindMap `initialRegion`.
 private val InitialRegion =
@@ -116,10 +150,10 @@ fun RewindMap(
     onImageClick: (ModelImage) -> Unit,
     onAnnotationClick: (AnnotationValue) -> Unit,
     onLocalClusterClick: (ModelLocalCluster) -> Unit,
-    onFavoritesClick: () -> Unit,
     onSearchClick: () -> Unit,
-    onSettingsClick: () -> Unit,
+    onShowList: (List<ModelImage>) -> Unit,
     onMapLoaded: () -> Unit,
+    handlesBack: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val cameraPositionState =
@@ -135,11 +169,11 @@ fun RewindMap(
         remember(state.clusters, state.clusteredImages) { state.annotations }
 
     val localDensity = LocalDensity.current
-    val isCompactHeight =
-        with(localDensity) {
-            LocalWindowInfo.current.containerSize.height
-                .toDp()
-        } < CompactHeight
+    val windowPx = LocalWindowInfo.current.containerSize
+    val windowSize = with(localDensity) { windowPx.toSize().toDpSize() }
+    val isCompactHeight = isCompactHeight()
+    val showsSidebar = !isCompactHeight && windowSize.width >= SidebarMinWidth
+    LaunchedEffect(showsSidebar) { mapModel(MapAction.External.WindowSizeChanged(showsSidebar)) }
     val menuEndPadding = if (isCompactHeight) SearchCapsuleInset + MenuGap else MenuPaddingH
     val density = localDensity.density
     val context = LocalContext.current
@@ -155,6 +189,7 @@ fun RewindMap(
         }
     val maxRange = state.filters.imageKind.maxRange
 
+    val windowPxWidth by rememberUpdatedState(windowPx.width)
     // Camera idle (movement stopped + projection ready) → feed the region + zoom to the reducer.
     LaunchedEffect(mapModel, cameraPositionState) {
         snapshotFlow {
@@ -168,7 +203,7 @@ fun RewindMap(
             if (cameraPositionState.isMoving) {
                 null
             } else {
-                cameraPositionState.projection?.visibleRegion?.latLngBounds
+                cameraPositionState.projection?.fullWidthBounds(windowPxWidth)
             }
         }.filterNotNull()
             .distinctUntilChanged()
@@ -226,9 +261,14 @@ fun RewindMap(
         }
     }
 
-    val mapBottomPadding = state.bottomInset.dp
+    val mapStartPadding = state.mapInsets.start.dp
+    val tabBarInset by rememberUpdatedState(LocalTabBarInset.current)
+    val mapBottomPadding = state.mapInsets.bottom.dp + tabBarInset
+    val layoutDirection = LocalLayoutDirection.current
+    var overlayStart by remember { mutableStateOf(mapStartPadding) }
+    var paddedLayout by remember { mutableStateOf(state.previewsLayout) }
     LaunchedEffect(cameraPositionState) {
-        snapshotFlow { state.bottomInset }
+        snapshotFlow { state.mapInsets.bottom }
             .drop(1)
             .collect {
                 cameraPositionState.move(
@@ -236,6 +276,42 @@ fun RewindMap(
                 )
             }
     }
+
+    val startInset =
+        WindowInsets.safeDrawing
+            .asPaddingValues()
+            .calculateStartPadding(LocalLayoutDirection.current)
+    val showsColumn = showsSidebar || state.previewsLayout == PreviewsLayout.Sidebar
+    val gridState = rememberLazyStaggeredGridState()
+    LaunchedEffect(gridState) {
+        snapshotFlow {
+            if (gridState.canScrollBackward) ListPosition.Scrolled else ListPosition.Top
+        }.drop(1)
+            .distinctUntilChanged()
+            .collect { mapModel(MapAction.External.Ui.ListPositionChanged(it)) }
+    }
+    val foldWidth = verticalHingeStart()?.let { it - startInset }
+    var dragWidth by remember { mutableStateOf<Dp?>(null) }
+    val maxColumn = maxOf(SidebarMinColumn, windowSize.width * SIDEBAR_MAX_FRACTION)
+    val restingWidth =
+        foldWidth
+            ?: (windowSize.width * state.sidebar.widthFraction).coerceIn(
+                SidebarMinColumn,
+                maxColumn,
+            )
+    val shownWidth = dragWidth?.coerceIn(SidebarMinColumn, maxColumn) ?: restingWidth
+    val sidebarWidth = shownWidth + startInset
+    val isSidebarShown = state.sidebar.visibility == SidebarVisibility.Shown
+    val hidden = animateFloatAsState(if (isSidebarShown) 0f else 1f, SettleSpring)
+    val isColumnGone by remember { derivedStateOf { hidden.value == 1f } }
+    LaunchedEffect(foldWidth == null) { dragWidth = null }
+    val insetStart = if (isSidebarShown) restingWidth + startInset else 0.dp
+    LaunchedEffect(showsSidebar, insetStart) {
+        if (showsSidebar) {
+            mapModel(Sidebar.InsetsChanged(MapInsets(start = insetStart.value, bottom = 0f)))
+        }
+    }
+    val titleStart = if (showsColumn && mapStartPadding == 0.dp) SidebarToolbarInset else 0.dp
 
     Box(modifier.fillMaxSize()) {
         GoogleMap(
@@ -260,7 +336,7 @@ fun RewindMap(
                                             change.position.y
                                                 .toDp()
                                                 .value,
-                                        viewportHeight = size.height.toDp().value,
+                                        viewportHeight = (size.height.toDp() - tabBarInset).value,
                                     ),
                                 )
                             }
@@ -279,7 +355,7 @@ fun RewindMap(
                 },
             // Keep the Google logo and any attribution above the region sheet. The same
             // inset is handed to the overlay so its marker placement matches the map's target.
-            contentPadding = PaddingValues(bottom = mapBottomPadding),
+            contentPadding = PaddingValues(start = mapStartPadding, bottom = mapBottomPadding),
             // The blue dot (iOS `showsUserLocation = true`). Strictly tied to the granted flag:
             // switching it on without the permission throws SecurityException. The base style comes
             // straight off the state (iOS pokes the live map view with `applyMapType` instead).
@@ -303,6 +379,33 @@ fun RewindMap(
             // location access and start tracking. Gated by the caller (see the KDoc).
             onMapLoaded = onMapLoaded,
         ) {
+            @OptIn(MapsComposeExperimentalApi::class)
+            MapEffect(mapStartPadding, state.previewsLayout) {
+                val keepsMapContent =
+                    paddedLayout == PreviewsLayout.Sidebar &&
+                        state.previewsLayout == PreviewsLayout.Sidebar
+                paddedLayout = state.previewsLayout
+                if (mapStartPadding == overlayStart) return@MapEffect
+                val shift = if (keepsMapContent) (mapStartPadding - overlayStart).value / 2 else 0f
+                val position = cameraPositionState.position
+                val before = position.target
+                val direction = if (layoutDirection == LayoutDirection.Rtl) -1 else 1
+                val longitude =
+                    Mercator.longitudeDelta(shift * direction, position.zoom.toDouble())
+                val target = LatLng(before.latitude, before.longitude + longitude)
+                cameraPositionState.move(
+                    CameraUpdateFactory.newCameraPosition(
+                        CameraPosition.Builder(position).target(target).build(),
+                    ),
+                )
+                if (shift != 0f) {
+                    withTimeoutOrNull(CAMERA_SETTLE_MS) {
+                        snapshotFlow { cameraPositionState.position.target }
+                            .first { it != before }
+                    }
+                }
+                overlayStart = mapStartPadding
+            }
             // Invisible SDK markers, one per annotation, are the tap targets: the SDK hit-tests them
             // natively (exact bounds + z-order, no guessing) and never blocks a map drag, so a swipe
             // begun on a marker pans while a tap selects. The visible, animated icons stay in the
@@ -321,11 +424,16 @@ fun RewindMap(
             scheme = scheme,
             maxRange = maxRange,
             iconPipeline = iconPipeline,
+            contentPaddingStart = { overlayStart },
             contentPaddingBottom = mapBottomPadding,
         )
         AnimatedVisibility(
             visible = state.toolbarKind == ToolbarKind.Map,
-            modifier = Modifier.align(Alignment.TopCenter),
+            modifier =
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(start = mapStartPadding)
+                    .consumeWindowInsets(PaddingValues(start = mapStartPadding)),
             enter = fadeIn(ChromeFade),
             exit = fadeOut(ChromeFade),
         ) {
@@ -334,6 +442,7 @@ fun RewindMap(
                 isCompactHeight = isCompactHeight,
                 onSearchClick = onSearchClick,
                 onLocationClick = { mapModel(MapAction.External.Ui.LocationButtonTapped) },
+                titleStart = titleStart,
             )
         }
         AnimatedVisibility(
@@ -357,51 +466,105 @@ fun RewindMap(
                 },
                 modifier =
                     Modifier
+                        .consumeWindowInsets(PaddingValues(start = mapStartPadding))
                         .windowInsetsPadding(
                             WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
                         ).padding(
-                            start = MenuPaddingH,
+                            start = MenuPaddingH + mapStartPadding,
                             end = menuEndPadding,
                             bottom = mapBottomPadding + MenuGap,
                         ),
             )
         }
-        RegionImagesSheet(
-            detent = state.sheetDetent,
-            images = state.currentRegionImages,
-            showsMapChrome = state.toolbarKind == ToolbarKind.Map,
-            isLoading = state.isLoading,
-            sorting = sorting,
-            emptyResultCount = state.emptyResultCount,
-            placeholders =
-                if (state.filters.isRangeModified) {
-                    EmptyListPlaceholder.map
-                } else {
-                    EmptyListPlaceholder.general
+        val placeholders =
+            if (state.filters.isRangeModified) {
+                EmptyListPlaceholder.map
+            } else {
+                EmptyListPlaceholder.general
+            }
+        if (showsColumn) {
+            RegionImagesColumn(
+                width = sidebarWidth,
+                images = state.currentRegionImages,
+                isLoading = state.isLoading,
+                sorting = sorting,
+                emptyResultCount = state.emptyResultCount,
+                placeholders = placeholders,
+                hint = state.emptyHint,
+                scheme = scheme,
+                maxRange = maxRange,
+                onImageClick = onImageClick,
+                onSortingChange = onSortingChange,
+                gridState = gridState,
+                modifier =
+                    Modifier
+                        .offset { IntOffset((-sidebarWidth * hidden.value).roundToPx(), 0) }
+                        .focusProperties { onEnter = { if (isColumnGone) cancelFocusChange() } }
+                        .focusGroup(),
+            )
+            if (!isColumnGone && foldWidth == null) {
+                SidebarHandle(
+                    fraction = shownWidth / windowSize.width,
+                    range = SidebarMinColumn / windowSize.width..maxColumn / windowSize.width,
+                    onDrag = {
+                        dragWidth =
+                            (dragWidth ?: shownWidth) + with(localDensity) { it.toDp() }
+                    },
+                    onDragStopped = {
+                        if (isSidebarShown) {
+                            val width =
+                                (dragWidth ?: shownWidth).coerceIn(SidebarMinColumn, maxColumn)
+                            mapModel(Sidebar.Resized(width / windowSize.width))
+                        }
+                        dragWidth = null
+                    },
+                    onResize = { mapModel(Sidebar.Resized(it)) },
+                    enabled = isSidebarShown,
+                    modifier =
+                        Modifier.align(Alignment.CenterStart).offset {
+                            val edge = sidebarWidth * (1 - hidden.value)
+                            IntOffset((edge - SidebarHandleWidth / 2).roundToPx(), 0)
+                        },
+                )
+            }
+            SidebarToolbar(
+                visibility = state.sidebar.visibility,
+                onVisibilityChange = { mapModel(Sidebar.SetVisibility(it)) },
+                onShowList = { onShowList(state.currentRegionImages) },
+            )
+        } else {
+            RegionImagesSheet(
+                detent = state.sheetDetent,
+                images = state.currentRegionImages,
+                showsMapChrome = state.toolbarKind == ToolbarKind.Map,
+                isLoading = state.isLoading,
+                sorting = sorting,
+                emptyResultCount = state.emptyResultCount,
+                placeholders = placeholders,
+                hint = state.emptyHint,
+                scheme = scheme,
+                maxRange = maxRange,
+                onStateChanged = { detent, visibleHeight, showsSheetToolbar ->
+                    mapModel(
+                        MapAction.External.Ui.Sheet.StateChanged(
+                            detent,
+                            visibleHeight,
+                            showsSheetToolbar,
+                        ),
+                    )
                 },
-            hint = state.emptyHint,
-            scheme = scheme,
-            maxRange = maxRange,
-            onStateChanged = { detent, visibleHeight, showsSheetToolbar ->
-                mapModel(
-                    MapAction.External.Ui.Sheet.StateChanged(
-                        detent,
-                        visibleHeight,
-                        showsSheetToolbar,
-                    ),
-                )
-            },
-            onSetDetent = {
-                mapModel(
-                    MapAction.External.Ui.Sheet
-                        .SetDetent(it),
-                )
-            },
-            onImageClick = onImageClick,
-            onSortingChange = onSortingChange,
-            onFavoritesClick = onFavoritesClick,
-            onSettingsClick = onSettingsClick,
-        )
+                onSetDetent = {
+                    mapModel(
+                        MapAction.External.Ui.Sheet
+                            .SetDetent(it),
+                    )
+                },
+                onImageClick = onImageClick,
+                onSortingChange = onSortingChange,
+                handlesBack = handlesBack,
+                gridState = gridState,
+            )
+        }
     }
 }
 
@@ -417,7 +580,17 @@ private val MapState.emptyHint: Int?
 private const val ZOOMED_OUT_LATITUDE_SPAN = 60.0
 private val MenuPaddingH = 25.dp
 private val MenuGap = 10.dp
-private val CompactHeight = 480.dp
+private val SidebarMinWidth = 600.dp
+private const val CAMERA_SETTLE_MS = 100L
+private val SidebarMinColumn = 200.dp
+private const val SIDEBAR_MAX_FRACTION = 0.6f
+
+private fun Projection.fullWidthBounds(width: Int): LatLngBounds {
+    val visible = visibleRegion.latLngBounds
+    val top = toScreenLocation(visible.northeast).y
+    val bottom = toScreenLocation(visible.southwest).y
+    return LatLngBounds(fromScreenLocation(Point(0, bottom)), fromScreenLocation(Point(width, top)))
+}
 
 /**
  * One transparent SDK marker per annotation, positioned at its coordinate — the map's native,
