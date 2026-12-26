@@ -3,8 +3,8 @@
     <string name="ok">ОК</string>
     <string name="cancel">Отмена</string>
     <string name="back">Назад</string>
-    <string name="copy_to_clipboard">Скопировать в буфер обмена</string>
-    <string name="select_map_app">Выберите приложение для построения маршрута</string>
+    <string name="copy_to_clipboard">Скопировать в\u00A0буфер обмена</string>
+    <string name="select_map_app">Выберите приложение для\u00A0построения маршрута</string>
     <string name="map_app_google">Google Карты</string>
     <string name="map_app_yandex">Яндекс Карты</string>
     <string name="label_uploaded_by">загружено</string>
@@ -12,14 +12,14 @@
     <string name="label_source">источник</string>
     <string name="label_address">адрес</string>
     <string name="action_favorite">Избранное</string>
-    <string name="action_show_on_map">Показать на карте</string>
+    <string name="action_show_on_map">Показать на\u00A0карте</string>
     <string name="action_share">Поделиться</string>
     <string name="action_save_image">Сохранить</string>
-    <string name="action_view_on_web">На сайте</string>
+    <string name="action_view_on_web">На\u00A0сайте</string>
     <string name="action_find_route">Маршрут</string>
     <string name="list_favorites">Избранное</string>
     <string name="cluster">Кластер</string>
-    <string name="on_the_map">На карте</string>
+    <string name="on_the_map">На\u00A0карте</string>
     <string name="sidebar">Боковое меню</string>
     <string name="list_empty">Тут пока ничего нет</string>
     <string name="image_kind_photos">Фото</string>
@@ -34,7 +34,7 @@
     <string name="search">Поиск</string>
     <string name="search_for_location">Поиск локации</string>
     <string name="search_start_typing">Введите запрос</string>
-    <string name="search_insert_suggest">Вставить в запрос</string>
+    <string name="search_insert_suggest">Вставить в\u00A0запрос</string>
     <string name="search_clear">Очистить</string>
     <string name="go_to_settings">Открыть настройки</string>
     <string name="my_location">Моё местоположение</string>
@@ -42,19 +42,19 @@
     <!-- M13: settings screen -->
     <string name="settings">Настройки</string>
     <string name="map">Карта</string>
-    <string name="settings_open_cluster_previews">Открывать превью больших кластеров по тапу</string>
+    <string name="settings_open_cluster_previews">Открывать превью больших кластеров по\u00A0тапу</string>
     <string name="settings_section_gradient_picker">Выбор градиента</string>
     <string name="settings_section_pastvu">PastVu</string>
     <string name="settings_view_pastvu_website">Открыть сайт PastVu</string>
     <string name="settings_pastvu_rules">Правила PastVu</string>
-    <string name="settings_pastvu_api_footer">Rewind использует PastVu API для получения фотографий и картин</string>
-    <string name="settings_pastvu_thanks_footer">Это приложение было бы невозможно без PastVu</string>
-    <string name="settings_section_about">О приложении</string>
-    <string name="settings_contact_developer">Связаться с разработчиком</string>
+    <string name="settings_pastvu_api_footer">Rewind использует PastVu API для\u00A0получения фотографий и картин</string>
+    <string name="settings_pastvu_thanks_footer">Это приложение было бы невозможно без\u00A0PastVu</string>
+    <string name="settings_section_about">О\u00A0приложении</string>
+    <string name="settings_contact_developer">Связаться с\u00A0разработчиком</string>
     <string name="settings_view_source_code">Открыть исходный код</string>
     <string name="settings_privacy_policy">Политика конфиденциальности</string>
     <string name="settings_made_by">"Сделано "</string>
-    <string name="settings_with_help_from">с небольшой помощью от:</string>
+    <string name="settings_with_help_from">с\u00A0небольшой помощью от:</string>
 
     <!-- M13: base map style (the floating menu’s scheme/satellite toggle) -->
     <string name="map_type_scheme">Схема</string>
@@ -63,38 +63,38 @@
     <!-- M13: first-run onboarding -->
     <string name="onboarding_hi">Привет!</string>
     <string name="onboarding_this_is">"Это "</string>
-    <string name="onboarding_time_travel_app">Приложение для путешествий во времени</string>
+    <string name="onboarding_time_travel_app">Приложение для\u00A0путешествий во\u00A0времени</string>
     <string name="onboarding_get_started">Начнём!</string>
     <string name="onboarding_lets_see">Вперёд!</string>
-    <string name="onboarding_history_near_you_title">История вокруг вас</string>
-    <string name="onboarding_history_near_you_description">Просматривайте старые фотографии и картины мест на карте</string>
+    <string name="onboarding_history_near_you_title">История вокруг\u00A0вас</string>
+    <string name="onboarding_history_near_you_description">Просматривайте старые фотографии и картины мест на\u00A0карте</string>
     <string name="onboarding_images_saving_title">Сохраняйте избранное</string>
     <string name="onboarding_images_saving_description">Создайте коллекцию самых захватывающих мест и моментов</string>
-    <string name="onboarding_comparison_title">Сравните прошлое с настоящим</string>
-    <string name="onboarding_comparison_description">Используйте камеру, чтобы сравнить место спустя годы</string>
+    <string name="onboarding_comparison_title">Сравните прошлое с\u00A0настоящим</string>
+    <string name="onboarding_comparison_description">Используйте камеру, чтобы сравнить место спустя\u00A0годы</string>
     <string name="onboarding_street_view_title">Street View</string>
-    <string name="onboarding_street_view_description">Посмотрите, как место выглядит сейчас, с помощью Google Street View</string>
+    <string name="onboarding_street_view_description">Посмотрите, как место выглядит сейчас, с\u00A0помощью Google Street View</string>
     <string name="onboarding_translate_title">Перевод</string>
-    <string name="onboarding_translate_description">Описания на иностранном языке можно перевести на ваш одним нажатием</string>
-    <string name="onboarding_history_on_a_map">История на карте</string>
+    <string name="onboarding_translate_description">Описания на\u00A0иностранном языке можно перевести на\u00A0ваш одним нажатием</string>
+    <string name="onboarding_history_on_a_map">История на\u00A0карте</string>
     <string name="onboarding_what_do_images_look_like">Как выглядят изображения?</string>
     <string name="onboarding_single_image_title">Одна картинка</string>
-    <string name="onboarding_single_image_description">Показывает направление. По касанию открывает детали изображения</string>
+    <string name="onboarding_single_image_description">Показывает направление. По\u00A0касанию открывает детали изображения</string>
     <string name="onboarding_group_of_images_title">Группа картинок</string>
-    <string name="onboarding_group_of_images_description">Несколько изображений, которые находятся рядом. По касанию откроется список</string>
+    <string name="onboarding_group_of_images_description">Несколько изображений, которые находятся рядом. По\u00A0касанию откроется список</string>
     <string name="onboarding_cluster_of_images_title">Кластер картинок</string>
     <string name="onboarding_cluster_of_images_description">Большая группа изображений. Нужно приблизить, чтобы увидеть все</string>
-    <string name="onboarding_date">У всего есть локация и дата. Дате соответствует цвет</string>
-    <string name="onboarding_pastvu">Rewind использует PastVu API для получения всех исторических фотографий, картин и данных о них</string>
-    <string name="onboarding_location">Rewind нужна ваша локация чтобы показывать фотографии и картины рядом. Без этого доступа приложение тоже можно использовать</string>
+    <string name="onboarding_date">У\u00A0всего есть локация и дата. Дате соответствует цвет</string>
+    <string name="onboarding_pastvu">Rewind использует PastVu API для\u00A0получения всех исторических фотографий, картин и данных о\u00A0них</string>
+    <string name="onboarding_location">Rewind нужна ваша локация, чтобы показывать фотографии и картины рядом. Без\u00A0этого доступа приложение тоже можно использовать</string>
 
     <!-- M14: then/now comparison -->
     <string name="action_compare">Сравнить</string>
-    <string name="action_compare_street_view">Сравнить с панорамами Google</string>
-    <string name="saved_to_photos">Сохранено в Фото</string>
+    <string name="action_compare_street_view">Сравнить с\u00A0панорамами Google</string>
+    <string name="saved_to_photos">Сохранено в\u00A0Фото</string>
     <string name="comparison_retake">Переснять</string>
     <string name="comparison_style_side_by_side">Рядом</string>
-    <string name="comparison_style_card_on_card">Карточка на карточке</string>
+    <string name="comparison_style_card_on_card">Карточка на\u00A0карточке</string>
     <string name="comparison_zoom_in">Приблизить</string>
     <string name="comparison_zoom_out">Отдалить</string>
 
@@ -106,29 +106,29 @@
 
     <!-- Colorization (iOS Localizable.xcstrings). -->
     <string name="colorize">Раскрасить</string>
-    <string name="colorization_model_default">По умолчанию</string>
+    <string name="colorization_model_default">По\u00A0умолчанию</string>
     <string name="colorization_model_compact">Компактная</string>
-    <string name="colorization_ddcolor_description">Яркие, естественные цвета. Хорошо подходит для большинства фото.</string>
+    <string name="colorization_ddcolor_description">Яркие, естественные цвета. Хорошо подходит для\u00A0большинства фото.</string>
     <string name="colorization_eccv16_description">Меньше и быстрее. Цвета мягче и менее точные.</string>
     <!-- Android-only: the download button's a11y label (iOS shows the glyph alone). -->
     <string name="download">Скачать</string>
     <string name="delete">Удалить</string>
     <string name="image_colorization">Раскраска фото</string>
     <string name="pick_a_model">Выберите модель</string>
-    <string name="colorization_change_later">Позже модель можно изменить в настройках</string>
+    <string name="colorization_change_later">Позже модель можно изменить в\u00A0настройках</string>
     <string name="colorization_model">Модель раскраски</string>
-    <string name="colorization_feature_promo">бесплатно | на устройстве | открытый код</string>
-    <string name="colorization_feature_lead">Добавьте цвет любому чёрно-белому фото за считанные секунды.</string>
+    <string name="colorization_feature_promo">бесплатно | на\u00A0устройстве | открытый код</string>
+    <string name="colorization_feature_lead">Добавьте цвет любому чёрно-белому фото за\u00A0считанные секунды</string>
     <string name="colorization_feature_free">Бесплатно, аккаунт не нужен</string>
     <string name="colorization_feature_download_once">Модель скачивается всего один раз</string>
-    <string name="colorization_feature_seconds">Одно фото раскрашивается за 3–10\u00A0секунд</string>
-    <string name="colorization_feature_delete_anytime">Удалить модель можно в любой момент</string>
-    <string name="colorization_no_color">Кажется, у модели не получилось добавить цвет. Модели могут совершать ошибки, можете попробовать другую.</string>
-    <string name="colorization_only_tint">Выглядит, как будто картинка не стала насыщеннее. Модели могут совершать ошибки, можете попробовать другую.</string>
+    <string name="colorization_feature_seconds">Одно фото раскрашивается за\u00A03–10\u00A0секунд</string>
+    <string name="colorization_feature_delete_anytime">Удалить модель можно в\u00A0любой момент</string>
+    <string name="colorization_no_color">Кажется, у\u00A0модели не получилось добавить цвет. Модели могут совершать ошибки, можете попробовать другую.</string>
+    <string name="colorization_only_tint">Выглядит как будто картинка не стала насыщеннее. Модели могут совершать ошибки, можете попробовать другую.</string>
     <string name="onboarding_colorization_title">Раскраска картинок</string>
-    <string name="onboarding_colorization_description">Добавьте цвет чёрно-белым фотографиям прямо на устройстве. Бесплатно, аккаунт не нужен.</string>
+    <string name="onboarding_colorization_description">Добавьте цвет чёрно-белым фотографиям прямо на\u00A0устройстве. Бесплатно, аккаунт не нужен.</string>
     <string name="hint_widen_years">Попробуйте расширить диапазон лет</string>
-    <string name="hint_switch_to_photos">Попробуйте переключиться на фото</string>
+    <string name="hint_switch_to_photos">Попробуйте переключиться на\u00A0фото</string>
     <string name="hint_move_or_zoom_out">Попробуйте сдвинуть или отдалить карту</string>
     <string name="placeholder_nothing_in_sight">Ничего не видно</string>
     <string name="placeholder_all_quiet">Здесь тихо</string>
@@ -136,5 +136,5 @@
     <string name="placeholder_nothing_found">Пока ничего не нашлось</string>
     <string name="placeholder_no_traces">Следов пока нет</string>
     <string name="placeholder_nothing_to_show">Пока нечего показать</string>
-    <string name="placeholder_nothing_from_this_time">Из этого времени ничего нет</string>
+    <string name="placeholder_nothing_from_this_time">Из\u00A0этого времени ничего нет</string>
 </resources>
