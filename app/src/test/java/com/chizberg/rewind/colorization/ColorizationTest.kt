@@ -227,8 +227,13 @@ class MonochromeDetectionTest {
 
 /** Mirrors iOS `WatermarkedImageTests`. */
 class WatermarkedImageTest {
+    private fun mark(
+        width: Int,
+        height: Int,
+    ) = rgbImage(width, height, List(width * height) { MARK })
+
     @Test
-    fun stitchingTheSplitContentBackGivesTheOriginal() {
+    fun stitchingTheSplitContentBackGivesTheOriginalAboveTheMark() {
         val original =
             listOf(
                 listOf(255, 0, 51),
@@ -242,11 +247,29 @@ class WatermarkedImageTest {
 
         val split = splitWatermark(image, watermarkHeight = 1, contentHeight = 2)
         assertTrue(split.watermark != null)
-        val stitched = split.stitched()
+        val stitched = split.stitched(::mark)
 
         assertEquals(2, stitched.width)
-        assertEquals(3, stitched.height)
-        assertEquals(original, stitched.rgbBytes())
+        assertEquals(4, stitched.height)
+        assertEquals(original, stitched.rgbBytes().take(original.size))
+    }
+
+    @Test
+    fun stitchingKeepsTheContentProportions() {
+        for ((width, height) in listOf(30 to 20, 20 to 30)) {
+            val content = List(width * height) { listOf(it % 251, it * 7 % 253, it * 13 % 255) }
+            val source =
+                WatermarkedImage(
+                    content = rgbImage(width, height, content),
+                    watermark = rgbImage(width, 2, List(width * 2) { listOf(10, 20, 30) }),
+                )
+
+            val stitched = source.stitched(::mark)
+
+            assertEquals(width, stitched.width)
+            assertEquals(height + 4, stitched.height)
+            assertEquals(content, stitched.rgbBytes().take(content.size))
+        }
     }
 
     @Test
@@ -259,10 +282,22 @@ class WatermarkedImageTest {
                 watermark = rgbImage(4, 2, List(8) { stripColor }),
             )
 
-        val stitched = source.stitched()
+        val stitched = source.stitched(::mark)
 
         assertEquals(2, stitched.width)
-        assertEquals(2, stitched.height)
-        assertEquals(listOf(color, color, stripColor, stripColor), stitched.rgbBytes())
+        assertEquals(3, stitched.height)
+        assertEquals(listOf(color, color, stripColor, stripColor), stitched.rgbBytes().take(4))
+    }
+
+    @Test
+    fun colorizationMarkWithoutWatermarkFollowsTheArchiveProportion() {
+        val color = listOf(200, 120, 40)
+        val tall = WatermarkedImage(rgbImage(1, 1200, List(1200) { color }), watermark = null)
+        val short = WatermarkedImage(rgbImage(1, 1, listOf(color)), watermark = null)
+
+        assertEquals(1228, tall.stitched(::mark).height)
+        assertEquals(15, short.stitched(::mark).height)
     }
 }
+
+private val MARK = listOf(0, 0, 0)

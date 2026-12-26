@@ -19,6 +19,8 @@
     <string name="action_find_route">Buscar ruta</string>
     <string name="list_favorites">Favoritos</string>
     <string name="cluster">Grupo de imágenes</string>
+    <string name="on_the_map">En el mapa</string>
+    <string name="sidebar">Barra lateral</string>
     <string name="list_empty">Aún no hay nada aquí</string>
     <string name="image_kind_photos">Fotos</string>
     <string name="image_kind_paintings">Pinturas</string>
@@ -39,7 +41,7 @@
 
     <!-- M13: settings screen -->
     <string name="settings">Ajustes</string>
-    <string name="settings_section_map">Mapa</string>
+    <string name="map">Mapa</string>
     <string name="settings_open_cluster_previews">Abrir vistas previas de clústeres grandes al tocar</string>
     <string name="settings_section_gradient_picker">Selector de degradado</string>
     <string name="settings_section_pastvu">PastVu</string>
@@ -50,6 +52,7 @@
     <string name="settings_section_about">Acerca de</string>
     <string name="settings_contact_developer">Contactar al desarrollador</string>
     <string name="settings_view_source_code">Ver código fuente</string>
+    <string name="settings_privacy_policy">Política de privacidad</string>
     <string name="settings_made_by">"Hecho por "</string>
     <string name="settings_with_help_from">con un poco de ayuda de:</string>
 
@@ -118,7 +121,7 @@
     <string name="colorization_feature_lead">Añade color a cualquier foto en blanco y negro en segundos.</string>
     <string name="colorization_feature_free">Gratis, sin registro</string>
     <string name="colorization_feature_download_once">El modelo se descarga una sola vez</string>
-    <string name="colorization_feature_seconds">Cada foto tarda entre 3 y 10 segundos</string>
+    <string name="colorization_feature_seconds">Cada foto tarda entre 3 y 10\u00A0segundos</string>
     <string name="colorization_feature_delete_anytime">Borra el modelo cuando quieras</string>
     <string name="colorization_no_color">Parece que el modelo no ha podido añadir color. Los modelos se equivocan, puedes probar con otro.</string>
     <string name="colorization_only_tint">Parece que la imagen no ha ganado color. Los modelos se equivocan, puedes probar con otro.</string>

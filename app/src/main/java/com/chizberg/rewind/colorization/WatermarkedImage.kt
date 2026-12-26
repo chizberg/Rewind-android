@@ -15,18 +15,36 @@ class WatermarkedImage(
     val watermark: ArgbImage?,
 ) {
     /** The strip back under [content], scaled to its width — the colorized photo comes back at
-     *  the pipeline's working size, which is not the original's. */
-    fun stitched(): ArgbImage {
-        val watermark = watermark ?: return content
-        val stripHeight =
-            roundAway(content.width.toDouble() * watermark.height / watermark.width).toInt()
-        val strip = watermark.resized(PlaneSize(content.width, stripHeight))
-        return ArgbImage(content.width, content.height + stripHeight, content.pixels + strip.pixels)
+     *  the pipeline's working size, which is not the original's — and the [mark] strip of the
+     *  same height under it. */
+    fun stitched(mark: (width: Int, height: Int) -> ArgbImage): ArgbImage {
+        val stripHeight = roundAway(stripPixelHeight).toInt()
+        val parts =
+            listOfNotNull(
+                content,
+                watermark?.resized(PlaneSize(content.width, stripHeight)),
+                mark(content.width, stripHeight),
+            )
+        val pixels = IntArray(parts.sumOf { it.pixels.size })
+        var offset = 0
+        parts.forEach {
+            it.pixels.copyInto(pixels, offset)
+            offset += it.pixels.size
+        }
+        return ArgbImage(content.width, pixels.size / content.width, pixels)
     }
+
+    private val stripPixelHeight: Double
+        get() =
+            watermark?.let { content.width.toDouble() * it.height / it.width }
+                ?: maxOf(MIN_MARK_HEIGHT, content.height * MIN_MARK_HEIGHT / ARCHIVE_HEIGHT)
 
     /** With [content] swapped for another photo of the same frame — the colorized one. */
     fun withContent(content: ArgbImage): WatermarkedImage = WatermarkedImage(content, watermark)
 }
+
+private const val MIN_MARK_HEIGHT = 14.0
+private const val ARCHIVE_HEIGHT = 600.0
 
 /**
  * Cuts the strip off the bottom of [image]. PastVu reports both heights for the original; a file of

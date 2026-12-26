@@ -51,6 +51,8 @@ sealed interface SettingsAction {
 
     data object OpenRepo : SettingsAction
 
+    data object OpenPrivacyPolicy : SettingsAction
+
     data object OpenPastVu : SettingsAction
 
     data object PastVuRules : SettingsAction
@@ -62,6 +64,7 @@ private const val PASTVU_URL = "https://pastvu.com"
 private const val PASTVU_RULES_URL = "https://docs.pastvu.com/en/rules"
 private const val CONTACT_URL = "mailto:a.chizberg@proton.me"
 private const val REPO_URL = "https://github.com/chizberg/Rewind"
+private const val PRIVACY_POLICY_URL = "https://github.com/chizberg/Rewind/blob/main/privacy.md"
 
 /**
  * Builds the settings reducer. Port of iOS `makeSettingsViewModel`.
@@ -80,7 +83,7 @@ private const val REPO_URL = "https://github.com/chizberg/Rewind"
  * sound there because ARC drops the store together with the screen. Here [scope] is the app-wide
  * `viewModelScope`, and `onStateUpdate` launches a collector that never completes — every `.present`
  * would leave one more of them (and the model it closes over) alive until the process dies, since
- * `AppAction.Settings.Dismiss` only drops the reference. So the write happens in the two mutating
+ * leaving the tab only drops the reference. So the write happens in the two mutating
  * branches' own `effect { }` instead — the same shape `FavoritesModel` already uses to persist
  * through a [Property], with no lifecycle machinery to get wrong.
  *
@@ -131,6 +134,11 @@ fun makeSettingsViewModel(
 
             SettingsAction.OpenRepo -> {
                 effect { urlOpener(REPO_URL) }
+                state
+            }
+
+            SettingsAction.OpenPrivacyPolicy -> {
+                effect { urlOpener(PRIVACY_POLICY_URL) }
                 state
             }
 

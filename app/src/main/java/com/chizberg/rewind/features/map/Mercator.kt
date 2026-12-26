@@ -28,6 +28,11 @@ object Mercator {
     /** The world's side length in dp at [zoom] (fractional camera zooms welcome). */
     fun worldSize(zoom: Double): Double = TILE_DP * 2.0.pow(zoom)
 
+    fun longitudeDelta(
+        dp: Float,
+        zoom: Double,
+    ): Double = dp / worldSize(zoom) * DEGREES_MAX
+
     /** X in world-dp at [zoom]; 0 at longitude −180, grows eastward. */
     fun worldX(
         longitude: Double,

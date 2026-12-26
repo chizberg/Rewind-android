@@ -1,30 +1,33 @@
 package com.chizberg.rewind.app
 
 import androidx.annotation.StringRes
-import com.chizberg.rewind.R
 import com.chizberg.rewind.core.redux.Property
 import com.chizberg.rewind.core.redux.Reducer
+import com.chizberg.rewind.domain.Coordinate
 import com.chizberg.rewind.domain.GradientScheme
 import com.chizberg.rewind.domain.ImageSorting
 import com.chizberg.rewind.domain.ModelImage
 import com.chizberg.rewind.features.details.ImageDetailsModel
-import com.chizberg.rewind.features.favorites.FavoritesModel
 import com.chizberg.rewind.features.imagelist.ImageListModel
 import com.chizberg.rewind.features.imagelist.makeImageListModel
+import com.chizberg.rewind.features.map.CameraFocus
 import com.chizberg.rewind.features.onboarding.OnboardingModel
 import com.chizberg.rewind.features.search.SearchModel
 import com.chizberg.rewind.features.settings.SettingsModel
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 
 /** The app-level navigation reducer. Port of iOS `AppModel`. */
 typealias AppModel = Reducer<AppState, AppAction>
 
+private const val SHOW_ON_MAP_ZOOM = 17f
+
+enum class AppTab { Map, Favorites, Settings }
+
 /**
  * State-managed overlays over the map. Port of iOS `AppState`: the image-details screen, the image
- * list, the settings screen, the first-run onboarding, the place search, an app-level alert, and
- * the active tint scheme.
+ * list, the first-run onboarding, the place search, an app-level alert, and the active tint
+ * scheme.
  *
  * Divergence: no `Identified` wrapper — Compose keys overlays off content presence, so a nullable
  * child model is enough. [previewedImage] and [previewedList] are siblings, as on iOS: details
@@ -38,6 +41,7 @@ typealias AppModel = Reducer<AppState, AppAction>
  */
 data class AppState(
     val gradientScheme: GradientScheme,
+    val selectedTab: AppTab = AppTab.Map,
     val previewedImage: ImageDetailsModel? = null,
     val previewedList: ImageListModel? = null,
     val settingsModel: SettingsModel? = null,
@@ -59,16 +63,14 @@ sealed interface AppAction {
     /**
      * The image-list overlay. Port of iOS `AppAction.ImageList`. iOS threads a `source` string on
      * each present (the shared-element transition id); this port has no shared-element transition,
-     * so that field is dropped. [Present] carries a resolved title resource for the generic case
-     * (the local-cluster "Cluster" list); the other two presents pick their own fixed titles.
+     * so that field is dropped. [Present] carries a resolved title resource (the local-cluster
+     * "Cluster" list).
      */
     sealed interface ImageList : AppAction {
         data class Present(
             val images: List<ModelImage>,
             @StringRes val title: Int,
         ) : ImageList
-
-        data object PresentFavorites : ImageList
 
         data object Dismiss : ImageList
     }
@@ -83,15 +85,13 @@ sealed interface AppAction {
         data object Dismiss : Search
     }
 
-    /**
-     * The settings overlay. Port of iOS `AppAction.Settings`: like search, [Present] builds a fresh
-     * model, which is how the screen always opens on the currently persisted values.
-     */
-    sealed interface Settings : AppAction {
-        data object Present : Settings
+    data class SelectTab(
+        val tab: AppTab,
+    ) : AppAction
 
-        data object Dismiss : Settings
-    }
+    data class ShowOnMap(
+        val coordinate: Coordinate,
+    ) : AppAction
 
     /** The onboarding overlay. Port of iOS `AppAction.Onboarding`: dismiss only (see [AppState]). */
     sealed interface Onboarding : AppAction {
@@ -129,7 +129,6 @@ typealias SettingsModelFactory = () -> SettingsModel
  *   gesture, no selection state to clear), so dismiss only closes the overlay and pokes
  *   [requestReview] — the store-review counter (`ReviewPrompter`). `imageList(.dismiss)` likewise
  *   only clears the list (its `previewClosed` is beside the point too).
- * - [favoritesModel] feeds the live Favorites list (iOS `favoritesModel`).
  *
  * [onboardingModel] is passed in already built — or null when the flag says it has been seen (iOS
  * hands `makeAppModel` the same optional) — and simply seeds the initial state.
@@ -139,9 +138,9 @@ fun makeAppModel(
     imageDetailsFactory: ImageDetailsFactory,
     searchModelFactory: SearchModelFactory,
     settingsModelFactory: SettingsModelFactory,
-    favoritesModel: FavoritesModel,
     onboardingModel: OnboardingModel?,
     sorting: Property<ImageSorting>,
+    focusCamera: (CameraFocus) -> Unit,
     requestReview: () -> Unit,
     initialGradientScheme: GradientScheme,
     scope: CoroutineScope,
@@ -178,31 +177,30 @@ fun makeAppModel(
                         ),
                 )
 
-            AppAction.ImageList.PresentFavorites ->
-                state.copy(
-                    previewedList =
-                        makeImageListModel(
-                            title = R.string.list_favorites,
-                            images = favoritesModel.state.value.reversed(), // new -> old
-                            // `drop(1)`: skip the StateFlow's replay of its current value (which
-                            // would arrive unreversed and clobber the snapshot above); deliver only
-                            // later changes. Mirrors iOS `favoritesModel.$state.newValues`.
-                            listUpdates = favoritesModel.state.drop(1),
-                            imageDetailsFactory = imageDetailsFactory,
-                            sorting = null,
-                            scope = scope,
-                        ),
-                )
-
             AppAction.ImageList.Dismiss -> state.copy(previewedList = null)
 
             AppAction.Search.Present -> state.copy(searchModel = searchModelFactory())
 
             AppAction.Search.Dismiss -> state.copy(searchModel = null)
 
-            AppAction.Settings.Present -> state.copy(settingsModel = settingsModelFactory())
+            is AppAction.SelectTab ->
+                when (action.tab) {
+                    state.selectedTab -> state
+                    AppTab.Settings ->
+                        state.copy(selectedTab = action.tab, settingsModel = settingsModelFactory())
+                    else -> state.copy(selectedTab = action.tab, settingsModel = null)
+                }
 
-            AppAction.Settings.Dismiss -> state.copy(settingsModel = null)
+            is AppAction.ShowOnMap -> {
+                effect { requestReview() }
+                effect { focusCamera(CameraFocus(action.coordinate, SHOW_ON_MAP_ZOOM)) }
+                state.copy(
+                    selectedTab = AppTab.Map,
+                    settingsModel = null,
+                    previewedImage = null,
+                    previewedList = null,
+                )
+            }
 
             AppAction.Onboarding.Dismiss -> state.copy(onboardingModel = null)
 

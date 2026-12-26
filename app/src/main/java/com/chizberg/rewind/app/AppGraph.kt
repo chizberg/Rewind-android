@@ -34,6 +34,8 @@ import com.chizberg.rewind.features.details.makeImageDetailsModel
 import com.chizberg.rewind.features.favorites.FavoritesModel
 import com.chizberg.rewind.features.favorites.isFavorite
 import com.chizberg.rewind.features.favorites.makeFavoritesModel
+import com.chizberg.rewind.features.imagelist.ImageListModel
+import com.chizberg.rewind.features.imagelist.makeImageListModel
 import com.chizberg.rewind.features.map.CameraFocus
 import com.chizberg.rewind.features.map.LocationModel
 import com.chizberg.rewind.features.map.MapAction
@@ -74,11 +76,8 @@ import kotlinx.serialization.builtins.serializer
 import okhttp3.OkHttpClient
 import java.io.File
 
-/** Zoom the map settles at when jumping to an image from its details screen (iOS `focusOn` z17). */
-private const val SHOW_ON_MAP_ZOOM = 17f
-
 /** Zoom the map settles at on a found place (iOS `AppGraph`'s `focusOn(..., zoom: 15)`) — wider
- *  than [SHOW_ON_MAP_ZOOM], since a place is a neighbourhood, not a single photo. */
+ *  than "show on map"'s z17, since a place is a neighbourhood, not a single photo. */
 private const val SEARCH_FOCUS_ZOOM = 15f
 
 /**
@@ -427,13 +426,7 @@ class AppGraph(
             // call is harmless — it holds no state of its own.
             isFavorite = { modelImage -> favoritesModel.isFavorite(modelImage).current },
             setFavorite = { modelImage, fav -> favoritesModel.isFavorite(modelImage)(fav) },
-            showOnMap = { coordinate ->
-                // Close whichever overlay this image sits under — details opened straight from a pin
-                // (list is null, a no-op) or a grid list — before recentring, exactly like iOS.
-                appModel(AppAction.ImageList.Dismiss)
-                appModel(AppAction.ImageDetails.Dismiss)
-                focusRequestsMutable.tryEmit(CameraFocus(coordinate, SHOW_ON_MAP_ZOOM))
-            },
+            showOnMap = { appModel(AppAction.ShowOnMap(it)) },
             canOpenUrl = canOpenUrl,
             urlOpener = urlOpener,
             saveImage = imageExport::save,
@@ -444,6 +437,7 @@ class AppGraph(
             colorizationModel = {
                 settings.value.colorizationModel?.let(colorizationModelStore::localModel)
             },
+            colorizationMark = ::drawColorizationMark,
             makeColorizationPicker = { colorize -> makeColorizationPicker(colorize) },
             translate = remotes.translate,
             detectLanguage = languageDetector,
@@ -486,6 +480,16 @@ class AppGraph(
         )
     }
 
+    val favoritesList: ImageListModel =
+        makeImageListModel(
+            title = R.string.list_favorites,
+            images = favoritesModel.state.value.reversed(),
+            listUpdates = favoritesModel.state.drop(1).map { it.reversed() },
+            imageDetailsFactory = imageDetailsFactory,
+            sorting = null,
+            scope = scope,
+        )
+
     private val settingsModelFactory: SettingsModelFactory = {
         makeSettingsViewModel(
             // The same holder every other reader derives from, so a change made here reaches the
@@ -524,9 +528,9 @@ class AppGraph(
             imageDetailsFactory = imageDetailsFactory,
             searchModelFactory = searchModelFactory,
             settingsModelFactory = settingsModelFactory,
-            favoritesModel = favoritesModel,
             onboardingModel = onboardingModel,
             sorting = imageSorting,
+            focusCamera = { focusRequestsMutable.tryEmit(it) },
             requestReview = { reviewPrompter.request() },
             initialGradientScheme = settings.value.gradientScheme,
             scope = scope,

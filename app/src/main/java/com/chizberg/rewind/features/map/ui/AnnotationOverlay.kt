@@ -14,6 +14,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.tracing.trace
 import com.chizberg.rewind.domain.Coordinate
@@ -64,6 +65,7 @@ fun AnnotationOverlay(
     maxRange: IntRange,
     iconPipeline: AnnotationIconPipeline,
     modifier: Modifier = Modifier,
+    contentPaddingStart: () -> Dp = { 0.dp },
     // The map's bottom content padding (the preview strip's reserved height). Google Maps draws the
     // camera target at the center of the *padded* viewport — B/2 above the geometric center — so the
     // overlay must shift its own center up by the same amount, or every marker sits B/2 too low.
@@ -94,10 +96,16 @@ fun AnnotationOverlay(
         val placeables = measurables.map { it.measure(Constraints()) }
         // Screen point where the map draws the camera target: horizontally centered, but raised by
         // half the bottom padding to match Google Maps' padded-viewport center.
-        val centerX = constraints.maxWidth / 2f
         val centerY = (constraints.maxHeight - contentPaddingBottom.toPx()) / 2f
         layout(constraints.maxWidth, constraints.maxHeight) {
             trace("Rewind:place") {
+                val start = contentPaddingStart().toPx()
+                val centerX =
+                    if (layoutDirection == LayoutDirection.Ltr) {
+                        (constraints.maxWidth + start) / 2f
+                    } else {
+                        (constraints.maxWidth - start) / 2f
+                    }
                 // The overlay's single per-frame camera read: placement re-runs on every camera
                 // move, but touches no Play services — pure math, no allocations.
                 val camera = cameraPositionState.position

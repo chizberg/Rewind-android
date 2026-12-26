@@ -25,9 +25,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ViewSidebar
 import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.LocationDisabled
@@ -51,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
@@ -64,10 +67,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.chizberg.rewind.R
@@ -77,6 +82,7 @@ import com.chizberg.rewind.domain.GradientScheme
 import com.chizberg.rewind.domain.ImageRequestFilters
 import com.chizberg.rewind.domain.MapType
 import com.chizberg.rewind.features.imagelist.ui.fadeBrush
+import com.chizberg.rewind.features.map.SidebarVisibility
 import com.chizberg.rewind.ui.toComposeColor
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Brush as GradientBrush
@@ -195,6 +201,7 @@ fun MapTopBar(
     onSearchClick: () -> Unit,
     onLocationClick: () -> Unit,
     modifier: Modifier = Modifier,
+    titleStart: Dp = 0.dp,
 ) {
     val tail = if (isCompactHeight) 0.dp else TopBarFadeTail
     val fade = MaterialTheme.colorScheme.surface
@@ -210,7 +217,7 @@ fun MapTopBar(
                         WindowInsetsSides.Horizontal + WindowInsetsSides.Top,
                     ),
                 ).height(TopBarHeight)
-                .padding(start = TopBarTitlePadding, end = TopBarPadding),
+                .padding(start = TopBarTitlePadding + titleStart, end = TopBarPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -235,6 +242,46 @@ fun MapTopBar(
                             Icons.Rounded.LocationDisabled
                         },
                     description = stringResource(R.string.my_location),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun SidebarToolbar(
+    visibility: SidebarVisibility,
+    onVisibilityChange: (SidebarVisibility) -> Unit,
+    onShowList: () -> Unit,
+) {
+    val isShown = visibility == SidebarVisibility.Shown
+    Box(
+        Modifier
+            .windowInsetsPadding(
+                WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Top),
+            ).height(TopBarHeight)
+            .padding(start = TopBarPadding),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        ControlsPanel {
+            Row(Modifier.padding(horizontal = CapsulePadding)) {
+                MenuButton(
+                    onClick = {
+                        onVisibilityChange(
+                            if (isShown) SidebarVisibility.Hidden else SidebarVisibility.Shown,
+                        )
+                    },
+                    icon = Icons.AutoMirrored.Rounded.ViewSidebar,
+                    description = stringResource(R.string.sidebar),
+                    modifier =
+                        Modifier
+                            .scale(scaleX = -1f, scaleY = 1f)
+                            .semantics { selected = isShown },
+                )
+                MenuButton(
+                    onClick = onShowList,
+                    icon = Icons.Rounded.Apps,
+                    description = stringResource(R.string.on_the_map),
                 )
             }
         }
@@ -590,13 +637,15 @@ private val PanelCorner = 28.dp
 private val Hairline = 1.dp
 private const val HAIRLINE_ALPHA = 0.5f
 private val PanelPadding = 4.dp
-private val TopBarPadding = 15.dp
+internal val TopBarPadding = 15.dp
 private val TopBarTitlePadding = 16.dp
-private val TopBarHeight = 64.dp
+internal val TopBarHeight = 64.dp
 private val TopBarFadeTail = 16.dp
 private val CapsulePadding = 2.dp
 private val ToggleHeight = 48.dp
-internal val SearchCapsuleInset = TopBarPadding + ToggleHeight * 2 + CapsulePadding * 2
+private val TwoButtonPanelWidth = ToggleHeight * 2 + CapsulePadding * 2
+internal val SearchCapsuleInset = TopBarPadding + TwoButtonPanelWidth
+internal val SidebarToolbarInset = TopBarPadding + TwoButtonPanelWidth
 private val YearPopoverWidth = 352.dp
 private val SelectorPadding = 16.dp
 

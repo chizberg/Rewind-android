@@ -61,7 +61,10 @@ data class MapState(
     val deferredRegion: MapAction.Internal.RegionChanged? = null,
     val emptyResultCount: Int = 0,
     val sheetDetent: SheetDetent = SheetDetent.Normal,
-    val bottomInset: Float = SHEET_NORMAL_HEIGHT,
+    val previewsLayout: PreviewsLayout = PreviewsLayout.Sheet,
+    val mapInsets: MapInsets = MapInsets(),
+    val sidebar: SidebarState = SidebarState(),
+    val listPosition: ListPosition = ListPosition.Top,
     val toolbarKind: ToolbarKind = ToolbarKind.Map,
 ) {
     data class ControlsState(

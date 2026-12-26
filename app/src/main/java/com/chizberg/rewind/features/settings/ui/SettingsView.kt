@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,21 +22,21 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.MailOutline
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -41,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
@@ -58,6 +62,7 @@ import com.chizberg.rewind.domain.GradientScheme
 import com.chizberg.rewind.features.colorization.ui.ColorizationPickerScreen
 import com.chizberg.rewind.features.settings.SettingsAction
 import com.chizberg.rewind.features.settings.SettingsModel
+import com.chizberg.rewind.ui.LocalTabBarInset
 import com.chizberg.rewind.ui.Overlay
 import com.chizberg.rewind.ui.toComposeColor
 
@@ -72,11 +77,6 @@ import com.chizberg.rewind.ui.toComposeColor
  * - **no "View in App Store" row**: there is no Play listing to point at, and iOS's own label says
  *   "App Store". Inventing a URL for an unpublished app — or eight new translations for a
  *   differently-named store — is not a port, so the row is simply left out.
- * - iOS presents this from a `.sheet` inside a `NavigationStack`; here it is one more layer of the
- *   shared overlay stack (as search and the lists are), so back — gesture or the top bar's arrow —
- *   closes it. The design pack's container-transform morph from the gear button is not built: no
- *   screen in this port has a shared-element transition (the repo's decision outranks the
- *   per-screen doc), and the back arrow follows Material rather than iOS's chevron.
  * - the inset-grouped `List` becomes grouped `surfaceContainer` cards with `labelMedium` headers
  *   and `bodySmall` footers — the M3 rendering of the same structure.
  */
@@ -84,29 +84,27 @@ import com.chizberg.rewind.ui.toComposeColor
 @Composable
 fun SettingsView(
     model: SettingsModel,
-    onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
-        modifier = modifier,
+        contentWindowInsets =
+            ScaffoldDefaults.contentWindowInsets.add(
+                WindowInsets(bottom = LocalTabBarInset.current),
+            ),
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings)) },
-                navigationIcon = {
-                    IconButton(onClick = onDismiss) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.back),
-                        )
-                    }
-                },
+            LargeTopAppBar(
+                title = { Text(stringResource(R.string.settings), fontWeight = FontWeight.Bold) },
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { insets ->
         LazyColumn(
+            modifier = Modifier.fillMaxSize(),
             contentPadding =
                 PaddingValues(
                     top = insets.calculateTopPadding() + ScreenPadding,
@@ -116,7 +114,7 @@ fun SettingsView(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             item {
-                Section(header = R.string.settings_section_map) {
+                Section(header = R.string.map) {
                     SwitchRow(
                         title = stringResource(R.string.settings_open_cluster_previews),
                         checked = state.stored.openClusterPreviews,
@@ -187,6 +185,12 @@ fun SettingsView(
                         title = stringResource(R.string.settings_view_source_code),
                         icon = Icons.Rounded.OpenInNew,
                         onClick = { model(SettingsAction.OpenRepo) },
+                    )
+                    RowDivider()
+                    LinkRow(
+                        title = stringResource(R.string.settings_privacy_policy),
+                        icon = Icons.Rounded.OpenInNew,
+                        onClick = { model(SettingsAction.OpenPrivacyPolicy) },
                     )
                 }
             }

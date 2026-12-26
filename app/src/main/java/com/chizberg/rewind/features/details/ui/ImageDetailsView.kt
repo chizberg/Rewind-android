@@ -1,8 +1,6 @@
 package com.chizberg.rewind.features.details.ui
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -81,6 +79,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -93,9 +92,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -110,9 +107,6 @@ import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImagePainter
 import com.chizberg.rewind.R
@@ -131,11 +125,14 @@ import com.chizberg.rewind.features.details.ImageDetailsState
 import com.chizberg.rewind.features.details.MapApp
 import com.chizberg.rewind.features.details.Translation
 import com.chizberg.rewind.features.details.TranslationState
+import com.chizberg.rewind.features.map.ui.ControlsPanel
 import com.chizberg.rewind.features.map.ui.LocalRewindImageLoader
+import com.chizberg.rewind.features.map.ui.MenuButton
 import com.chizberg.rewind.features.map.ui.RewindAsyncImage
 import com.chizberg.rewind.features.map.ui.rememberRewindImageRequest
 import com.chizberg.rewind.network.ImageQuality
 import com.chizberg.rewind.ui.DirectionBadge
+import com.chizberg.rewind.ui.HideStatusBar
 import com.chizberg.rewind.ui.ImageDateBadge
 import com.chizberg.rewind.ui.Overlay
 import com.chizberg.rewind.ui.SavedBanner
@@ -160,11 +157,10 @@ private const val PASTVU_BASE = "https://pastvu.com"
 private val BlockColor: Color
     @Composable get() = MaterialTheme.colorScheme.surfaceContainerLowest
 
-// The active favorite button's fill (iOS `.yellow.mix(with: .black, by: 0.1)`).
+// The active favorite button's icon tint (iOS `.tint(spec.tint)`).
 private val FavoriteYellow = Color(0xFFE0B32E)
 
-// The saved button's fill (iOS `.green.mix(with: .black, by: 0.1)` over systemGreen), with white on
-// it as there — a fixed pair, so it is spelled out rather than taken from the scheme.
+// The active save button's icon tint (iOS `.tint(spec.tint)`).
 private val SavedGreen = Color(0xFF2FB350)
 
 /**
@@ -183,14 +179,8 @@ private const val PLACEHOLDER_ASPECT = 4f / 3f
 /** iOS `.blur(radius: 7)` over the text while a linked photo loads. */
 private val DescriptionBlur = 7.dp
 
-/**
- * The action tiles' corner, and the corner the favorite tile morphs to once it is on — the M3
- * expressive "shape change carries the state change" idiom (`ToggleButton`'s round↔square morph;
- * the component itself only lands in material3 1.5, the motion is the same). 28dp exceeds half the
- * tile's height, so the checked shape reads as a pill.
- */
+/** The action tiles' corner. */
 private val ButtonCorner = 15.dp
-private val ButtonCheckedCorner = 28.dp
 
 /**
  * The spinners inside the text block. iOS uses a plain `ProgressView()` there (only the one over the
@@ -223,7 +213,7 @@ fun ImageDetailsView(
 
     // iOS cancels the colorization run with the model (`tetheredEffects`); ours lives on the shared
     // scope, so leaving for good says so. A configuration change rebuilds the view, not the model.
-    val activity = LocalContext.current.findActivity()
+    val activity = LocalActivity.current
     DisposableEffect(model) {
         onDispose {
             if (activity?.isChangingConfigurations != true) model(ImageDetailsAction.Closed)
@@ -252,19 +242,40 @@ fun ImageDetailsView(
                 }
             }
 
-            state.colorizationState.buttonPhase?.let { phase ->
-                ColorizeButton(
-                    phase = phase,
-                    onClick = { model(ImageDetailsAction.Colorize) },
-                    modifier =
-                        Modifier
-                            .align(Alignment.TopEnd)
-                            .safeDrawingPadding()
-                            .padding(8.dp)
-                            .onGloballyPositioned {
-                                colorizeButtonCenter = it.boundsInRoot().center
-                            },
-                )
+            Row(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .safeDrawingPadding()
+                    .padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ControlsPanel(Modifier.shadow(3.dp, CircleShape)) {
+                    Row(Modifier.padding(horizontal = 2.dp)) {
+                        state.toolbarButtons.forEach { button ->
+                            ToolbarButton(
+                                button = button,
+                                isFavorite = state.isFavorite,
+                                isImageSaved = state.isImageSaved,
+                                onClick = { model(ImageDetailsAction.OnButton(button)) },
+                            )
+                        }
+                    }
+                }
+                state.colorizationState.buttonPhase?.let { phase ->
+                    ColorizeButton(
+                        phase = phase,
+                        rainbowPlayed = state.rainbowPlayed,
+                        onRainbowPlayed = { model(ImageDetailsAction.RainbowPlayed) },
+                        onClick = { model(ImageDetailsAction.Colorize) },
+                        modifier =
+                            Modifier
+                                .padding(start = 4.dp)
+                                .onGloballyPositioned {
+                                    colorizeButtonCenter = it.boundsInRoot().center
+                                },
+                    )
+                }
             }
 
             BackButton(
@@ -445,7 +456,7 @@ private fun SplitContent(
                     WindowInsets.safeDrawing.only(
                         WindowInsetsSides.End + WindowInsetsSides.Vertical,
                     ),
-                ),
+                ).padding(top = ToolbarHeight + 16.dp),
         ) {
             ColorizationCheckRow(state, model::invoke)
             TextDetails(
@@ -505,24 +516,32 @@ private fun DetailsPicture(
             .pointerInput(image.cid) { detectTapGestures { onTap() } },
         contentAlignment = Alignment.Center,
     ) {
-        RewindAsyncImage(
-            path = image.imagePath,
-            contentDescription = image.title,
-            modifier = if (reserveSpace) Modifier.fillMaxWidth() else Modifier.fillMaxSize(),
-            quality = ImageQuality.High,
-            contentScale = contentScale,
-            placeholderQuality = ImageQuality.Medium,
-            onState = { state = it },
-        )
-        if (loaded) {
-            // iOS overlays the colorized photo and the effect on the photo itself, so both take
-            // exactly its frame: the painter's aspect, fitted the same way inside this box.
-            val aspect = state.painter?.intrinsicSize?.let { it.width / it.height } ?: 1f
-            Box(
-                Modifier
-                    .aspectRatio(aspect)
-                    .onGloballyPositioned { pictureOrigin = it.positionInRoot() },
-            ) {
+        val aspect = state.painter?.intrinsicSize?.let { it.width / it.height } ?: 1f
+        val frameAspect = colorization.colorized?.let { it.width.toFloat() / it.height } ?: aspect
+        val pictureModifier =
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(aspect)
+                .onGloballyPositioned { pictureOrigin = it.positionInRoot() }
+        Box(
+            if (loaded) Modifier.aspectRatio(frameAspect) else Modifier,
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            RewindAsyncImage(
+                path = image.imagePath,
+                contentDescription = image.title,
+                modifier =
+                    when {
+                        loaded -> pictureModifier
+                        reserveSpace -> Modifier.fillMaxWidth()
+                        else -> Modifier.fillMaxSize()
+                    },
+                quality = ImageQuality.High,
+                contentScale = contentScale,
+                placeholderQuality = ImageQuality.Medium,
+                onState = { state = it },
+            )
+            if (loaded) {
                 Crossfade(colorization.colorized, label = "colorized") { colorized ->
                     if (colorized != null) {
                         Image(
@@ -539,10 +558,11 @@ private fun DetailsPicture(
                     image = colorization.sample,
                     origin = (colorization.buttonCenter ?: pictureOrigin) - pictureOrigin,
                     isActive = colorization.isColorizing,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxWidth().aspectRatio(aspect),
                 )
             }
-        } else {
+        }
+        if (!loaded) {
             CircularProgressIndicator()
         }
     }
@@ -668,6 +688,7 @@ private fun TitleRow(
                 text = shown,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.Serif,
             )
         }
         Row(
@@ -813,69 +834,32 @@ private fun ActionButtons(
         state.actionButtons.forEach { button ->
             ActionButton(
                 button = button,
-                isFavorite = state.isFavorite,
-                isImageSaved = state.isImageSaved,
                 onClick = { dispatch(ImageDetailsAction.OnButton(button)) },
             )
         }
     }
 }
 
-/**
- * One tile of the action grid. Favorite and save are the stateful ones (iOS gives each an "on" fill,
- * yellow and green), and they announce it the M3 expressive way — the shape morphs, springing from a
- * rounded square to a pill as the fill turns — instead of relying on the colour swap alone.
- */
+/** One tile of the action grid. */
 @Composable
 private fun ActionButton(
     button: ImageDetailsAction.Button,
-    isFavorite: Boolean,
-    isImageSaved: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val activeFill =
-        when (button) {
-            ImageDetailsAction.Button.Favorite -> FavoriteYellow.takeIf { isFavorite }
-            ImageDetailsAction.Button.SaveImage -> SavedGreen.takeIf { isImageSaved }
-            else -> null
-        }
-    val active = activeFill != null
-    val corner by
-        animateDpAsState(
-            targetValue = if (active) ButtonCheckedCorner else ButtonCorner,
-            animationSpec =
-                spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessMediumLow,
-                ),
-            label = "buttonCorner",
-        )
-    val container by
-        animateColorAsState(activeFill ?: BlockColor, label = "buttonContainer")
-    val content by
-        animateColorAsState(
-            when (activeFill) {
-                null -> MaterialTheme.colorScheme.onSurface
-                SavedGreen -> Color.White
-                else -> Color.Black
-            },
-            label = "buttonContent",
-        )
     Surface(
         onClick = onClick,
         modifier = modifier,
-        // The spring overshoots past the target on the way in; a negative corner would throw.
-        shape = RoundedCornerShape(corner.coerceAtLeast(0.dp)),
-        color = container,
-        contentColor = content,
+        shape = RoundedCornerShape(ButtonCorner),
+        color = BlockColor,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Icon(button.icon(isFavorite, isImageSaved), contentDescription = null)
+            Icon(button.icon(), contentDescription = null)
             // No line cap (iOS ee57003): a title too long even for a full-width row — a long
             // translation in the narrow metadata column — wraps instead of being cut off, aligned
             // to the leading edge (iOS f40e49c; Compose's default).
@@ -902,8 +886,8 @@ private val ImageDetailsAction.Button.label: String
         )
 
 private fun ImageDetailsAction.Button.icon(
-    isFavorite: Boolean,
-    isImageSaved: Boolean,
+    isFavorite: Boolean = false,
+    isImageSaved: Boolean = false,
 ): ImageVector =
     when (this) {
         ImageDetailsAction.Button.Favorite ->
@@ -924,11 +908,7 @@ private fun ImageDetailsAction.Button.icon(
 private fun saveIcon(isImageSaved: Boolean): ImageVector =
     if (isImageSaved) Icons.Rounded.DownloadDone else Icons.Rounded.Download
 
-/**
- * A floating chip over the photo (iOS `OverlayButton`, a glass circle). Both colours are named
- * explicitly: a translucent container is not a palette entry, so `Surface` couldn't derive a content
- * colour for it and the icon kept the ambient one — black on a dark chip in the dark theme.
- */
+/** A floating chip over the photo (iOS `OverlayButton`, a glass circle). */
 @Composable
 private fun OverlayButton(
     icon: ImageVector,
@@ -947,9 +927,39 @@ private fun OverlayButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            modifier = Modifier.padding(8.dp),
+            modifier = Modifier.padding(12.dp),
         )
     }
+}
+
+@Composable
+private fun ToolbarButton(
+    button: ImageDetailsAction.Button,
+    isFavorite: Boolean,
+    isImageSaved: Boolean,
+    onClick: () -> Unit,
+) {
+    val active =
+        when (button) {
+            ImageDetailsAction.Button.Favorite -> isFavorite
+            ImageDetailsAction.Button.SaveImage -> isImageSaved
+            else -> false
+        }
+    val tint by
+        animateColorAsState(
+            when {
+                !active -> MaterialTheme.colorScheme.onSurface
+                button == ImageDetailsAction.Button.Favorite -> FavoriteYellow
+                else -> SavedGreen
+            },
+            label = "toolbarButton",
+        )
+    MenuButton(
+        onClick = onClick,
+        icon = button.icon(isFavorite, isImageSaved),
+        description = button.label,
+        tint = tint,
+    )
 }
 
 /** iOS `BackButton`: the [OverlayButton] that dismisses the screen. */
@@ -1038,19 +1048,7 @@ private fun FullscreenImage(
     // iOS 0da82b1: the status bar goes with the controls, so a hidden chrome leaves the photo
     // alone on screen. Only the status bar, as on iOS (its home indicator stays); a swipe from the
     // edge brings it back transiently. Leaving the viewer always restores it.
-    val view = LocalView.current
-    DisposableEffect(view, controlsHidden) {
-        val window = view.context.findActivity()?.window
-        val insets = window?.let { WindowCompat.getInsetsController(it, view) }
-        insets?.systemBarsBehavior =
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        if (controlsHidden) {
-            insets?.hide(WindowInsetsCompat.Type.statusBars())
-        } else {
-            insets?.show(WindowInsetsCompat.Type.statusBars())
-        }
-        onDispose { insets?.show(WindowInsetsCompat.Type.statusBars()) }
-    }
+    HideStatusBar(controlsHidden)
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         val request =
@@ -1107,13 +1105,6 @@ private fun FullscreenImage(
     }
 }
 
-private tailrec fun Context.findActivity(): Activity? =
-    when (this) {
-        is Activity -> this
-        is ContextWrapper -> baseContext.findActivity()
-        else -> null
-    }
-
 /** What the photo needs to know about colorization, resolved once per state. */
 private class PictureColorization(
     val colorized: ImageBitmap?,
@@ -1165,14 +1156,18 @@ private val ColorizationState.buttonPhase: ColorizePhase?
 @Composable
 private fun ColorizeButton(
     phase: ColorizePhase,
+    rainbowPlayed: Boolean,
+    onRainbowPlayed: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val appear = remember { Animatable(0f) }
     val angle = remember { Animatable(0f) }
-    var shadowShown by remember { mutableStateOf(true) }
+    var shadowShown by remember { mutableStateOf(!rainbowPlayed) }
     LaunchedEffect(Unit) {
         launch { appear.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
+        if (!shadowShown) return@LaunchedEffect
+        onRainbowPlayed()
         launch {
             angle.animateTo(
                 targetValue = FULL_TURN * RAINBOW_TURNS,
@@ -1214,7 +1209,7 @@ private fun ColorizeButton(
             modifier = Modifier.semantics { contentDescription = label },
         ) {
             Crossfade(phase, label = "colorizePhase") { shown ->
-                Box(Modifier.size(ColorizeButtonSize), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(ToolbarHeight), contentAlignment = Alignment.Center) {
                     ColorizeGlyph(shown)
                 }
             }
@@ -1289,4 +1284,4 @@ private const val RAINBOW_TURNS = 2
 private const val FULL_TURN = 360f
 private const val RAINBOW_SHADOW_SCALE = 1.3f
 private val RainbowShadowBlur = 10.dp
-private val ColorizeButtonSize = 40.dp
+private val ToolbarHeight = 48.dp
