@@ -85,14 +85,14 @@
     <string name="onboarding_history_on_a_map">Xaritadagi tarix</string>
     <string name="onboarding_what_do_images_look_like">Rasmlar qanday koʻrinadi?</string>
     <string name="onboarding_single_image_title">Bitta rasm</string>
-    <string name="onboarding_single_image_description">Yoʻnalishni koʻrsatadi. Rasm tafsilotlarini koʻrish uchun unga bosing</string>
+    <string name="onboarding_single_image_description">Yoʻnalishni koʻrsatadi. Rasm tafsilotlarini koʻrish uchun unga bosing.</string>
     <string name="onboarding_group_of_images_title">Rasmlar guruhi</string>
-    <string name="onboarding_group_of_images_description">Bir-biriga yaqin joylashgan bir nechta rasm. Bosilganda toʻliq roʻyxat ochiladi</string>
+    <string name="onboarding_group_of_images_description">Bir-biriga yaqin joylashgan bir nechta rasm. Bosilganda toʻliq roʻyxat ochiladi.</string>
     <string name="onboarding_cluster_of_images_title">Rasmlar klasteri</string>
-    <string name="onboarding_cluster_of_images_description">Rasmlarning katta guruhi. Ularning barchasini koʻrish uchun yaqinlashtirish kerak</string>
-    <string name="onboarding_date">Har bir rasmning joylashuvi va sanasi bor. Sanaga mos rang tayinlangan</string>
-    <string name="onboarding_pastvu">Rewind barcha tarixiy fotosuratlar, rasmlar va ular bilan bogʻliq maʼlumotlarni olish uchun PastVu API dan foydalanadi.</string>
-    <string name="onboarding_location">Rewind sizga yaqin joylardagi fotosuratlar va rasmlarni koʻrsatish uchun joylashuvingizni bilishi kerak. Busiz ham ilovadan foydalanishingiz mumkin</string>
+    <string name="onboarding_cluster_of_images_description">Rasmlarning katta guruhi. Ularning barchasini koʻrish uchun yaqinlashtirish kerak.</string>
+    <string name="onboarding_date">Har bir rasmning joylashuvi va sanasi bor. Sanaga mos rang tayinlangan.</string>
+    <string name="onboarding_pastvu">Rewind barcha tarixiy fotosuratlar, rasmlar va ular bilan bogʻliq maʼlumotlarni olish uchun PastVu API dan foydalanadi</string>
+    <string name="onboarding_location">Rewind sizga yaqin joylardagi fotosuratlar va rasmlarni koʻrsatish uchun joylashuvingizni bilishi kerak. Busiz ham ilovadan foydalanishingiz mumkin.</string>
 
     <!-- M14: then/now comparison -->
     <string name="action_compare">Solishtirish</string>
@@ -121,10 +121,10 @@
     <string name="delete">Oʻchirish</string>
     <string name="image_colorization">Rasmlarni rangli qilish</string>
     <string name="pick_a_model">Model tanlash</string>
-    <string name="colorization_change_later">Modelni keyinroq Sozlamalardan oʻzgartirishingiz mumkin.</string>
+    <string name="colorization_change_later">Modelni keyinroq Sozlamalardan oʻzgartirishingiz mumkin</string>
     <string name="colorization_model">Rangli qilish modeli</string>
     <string name="colorization_feature_promo">bepul | qurilmada | ochiq kod</string>
-    <string name="colorization_feature_lead">Istalgan oq-qora fotosuratni soniyalar ichida rangli qiling.</string>
+    <string name="colorization_feature_lead">Istalgan oq-qora fotosuratni soniyalar ichida rangli qiling</string>
     <string name="colorization_feature_free">Bepul, roʻyxatdan oʻtish shart emas</string>
     <string name="colorization_feature_download_once">Model faqat bir marta yuklab olinadi</string>
     <string name="colorization_feature_seconds">Bitta fotosurat 3–10\u00A0soniya oladi</string>

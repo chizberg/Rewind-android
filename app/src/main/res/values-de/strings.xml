@@ -3,8 +3,8 @@
     <string name="ok">OK</string>
     <string name="cancel">Abbrechen</string>
     <string name="back">Zurück</string>
-    <string name="copy_to_clipboard">In die Zwischenablage kopieren</string>
-    <string name="select_map_app">Wähle eine Karten-App zum Finden der Route</string>
+    <string name="copy_to_clipboard">In\u00A0die Zwischenablage kopieren</string>
+    <string name="select_map_app">Wähle eine Karten-App zum\u00A0Finden der Route</string>
     <string name="map_app_google">Google Maps</string>
     <string name="map_app_yandex">Yandex Maps</string>
     <string name="label_uploaded_by">hochgeladen von</string>
@@ -12,14 +12,14 @@
     <string name="label_source">Quelle</string>
     <string name="label_address">Adresse</string>
     <string name="action_favorite">Favorit</string>
-    <string name="action_show_on_map">Auf Karte anzeigen</string>
+    <string name="action_show_on_map">Auf\u00A0Karte anzeigen</string>
     <string name="action_share">Teilen</string>
     <string name="action_save_image">Bild speichern</string>
-    <string name="action_view_on_web">Im Web ansehen</string>
+    <string name="action_view_on_web">Im\u00A0Web ansehen</string>
     <string name="action_find_route">Route finden</string>
     <string name="list_favorites">Favoriten</string>
     <string name="cluster">Bildergruppe</string>
-    <string name="on_the_map">Auf der Karte</string>
+    <string name="on_the_map">Auf\u00A0der Karte</string>
     <string name="sidebar">Seitenleiste</string>
     <string name="list_empty">Hier ist noch nichts</string>
     <string name="image_kind_photos">Fotos</string>
@@ -34,7 +34,7 @@
     <string name="search">Suche</string>
     <string name="search_for_location">Standort suchen</string>
     <string name="search_start_typing">Suchbegriff eingeben</string>
-    <string name="search_insert_suggest">In die Suche einfügen</string>
+    <string name="search_insert_suggest">In\u00A0die Suche einfügen</string>
     <string name="search_clear">Löschen</string>
     <string name="go_to_settings">Einstellungen öffnen</string>
     <string name="my_location">Mein Standort</string>
@@ -42,7 +42,7 @@
     <!-- M13: settings screen -->
     <string name="settings">Einstellungen</string>
     <string name="map">Karte</string>
-    <string name="settings_open_cluster_previews">Große Cluster-Vorschauen durch Antippen öffnen</string>
+    <string name="settings_open_cluster_previews">Große Cluster-Vorschauen durch\u00A0Antippen öffnen</string>
     <string name="settings_section_app_icon">App-Symbol</string>
     <string name="app_icon_default">Standard</string>
     <string name="app_icon_map">Karte</string>
@@ -54,13 +54,13 @@
     <string name="settings_view_pastvu_website">PastVu-Website öffnen</string>
     <string name="settings_pastvu_rules">PastVu-Regeln</string>
     <string name="settings_pastvu_api_footer">Rewind verwendet die PastVu API, um Fotos und Gemälde abzurufen</string>
-    <string name="settings_pastvu_thanks_footer">Diese App wäre ohne PastVu nicht möglich</string>
+    <string name="settings_pastvu_thanks_footer">Diese App wäre ohne\u00A0PastVu nicht möglich</string>
     <string name="settings_section_about">Über</string>
     <string name="settings_contact_developer">Entwickler kontaktieren</string>
     <string name="settings_view_source_code">Quellcode anzeigen</string>
     <string name="settings_privacy_policy">Datenschutzerklärung</string>
-    <string name="settings_made_by">"Erstellt von "</string>
-    <string name="settings_with_help_from">mit ein wenig Hilfe von:</string>
+    <string name="settings_made_by">"Erstellt von\u00A0"</string>
+    <string name="settings_with_help_from">mit\u00A0ein wenig Hilfe von:</string>
 
     <!-- M13: base map style (the floating menu’s scheme/satellite toggle) -->
     <string name="map_type_scheme">Standard</string>
@@ -72,35 +72,35 @@
     <string name="onboarding_time_travel_app">Eine Zeitreise-App</string>
     <string name="onboarding_get_started">Los geht’s</string>
     <string name="onboarding_lets_see">Los geht’s!</string>
-    <string name="onboarding_history_near_you_title">Geschichte in deiner Nähe</string>
+    <string name="onboarding_history_near_you_title">Geschichte in\u00A0deiner Nähe</string>
     <string name="onboarding_history_near_you_description">Du kannst alte\u00A0Fotos und\u00A0Gemälde von\u00A0Orten auf\u00A0der\u00A0Karte ansehen</string>
     <string name="onboarding_images_saving_title">Speichere deine Favoriten</string>
     <string name="onboarding_images_saving_description">Erstelle eine\u00A0Sammlung deiner spektakulärsten Momente und\u00A0Orte</string>
     <string name="onboarding_comparison_title">Vergleiche Vergangenheit und Gegenwart</string>
-    <string name="onboarding_comparison_description">Nutze deine Kamera, um denselben Ort im Laufe der Zeit zu vergleichen</string>
+    <string name="onboarding_comparison_description">Nutze deine Kamera, um denselben Ort im\u00A0Laufe der Zeit zu vergleichen</string>
     <string name="onboarding_street_view_title">Street View</string>
-    <string name="onboarding_street_view_description">Schau dir an, wie der Ort heute aussieht – mit Google Street View</string>
+    <string name="onboarding_street_view_description">Schau dir an, wie der Ort heute aussieht – mit\u00A0Google Street View</string>
     <string name="onboarding_translate_title">Übersetzen</string>
-    <string name="onboarding_translate_description">Beschreibungen in einer Fremdsprache können mit einem Fingertipp in deine Sprache übersetzt werden</string>
-    <string name="onboarding_history_on_a_map">Geschichte auf einer Karte</string>
+    <string name="onboarding_translate_description">Beschreibungen in\u00A0einer Fremdsprache können mit\u00A0einem Fingertipp in\u00A0deine Sprache übersetzt werden</string>
+    <string name="onboarding_history_on_a_map">Geschichte auf\u00A0einer Karte</string>
     <string name="onboarding_what_do_images_look_like">Wie sehen die Bilder aus?</string>
     <string name="onboarding_single_image_title">Einzelbild</string>
-    <string name="onboarding_single_image_description">Zeigt die Richtung an. Tippe darauf, um die Bilddetails anzuzeigen</string>
+    <string name="onboarding_single_image_description">Zeigt die Richtung an. Tippe darauf, um die Bilddetails anzuzeigen.</string>
     <string name="onboarding_group_of_images_title">Bildergruppe</string>
-    <string name="onboarding_group_of_images_description">Mehrere Bilder, die nahe beieinander liegen. Öffnet beim Antippen eine vollständige Liste</string>
+    <string name="onboarding_group_of_images_description">Mehrere Bilder, die nahe beieinander liegen. Öffnet beim\u00A0Antippen eine vollständige Liste.</string>
     <string name="onboarding_cluster_of_images_title">Bildergruppe</string>
-    <string name="onboarding_cluster_of_images_description">Eine große Gruppe von Bildern. Um alle anzuzeigen, musst du hineinzoomen</string>
-    <string name="onboarding_date">Jedes Bild hat einen Standort und ein Datum. Dem Datum entspricht eine Farbe</string>
-    <string name="onboarding_pastvu">Rewind verwendet die PastVu-API, um alle historischen Fotos, Gemälde und die zugehörigen Daten abzurufen.</string>
-    <string name="onboarding_location">Rewind benötigt deinen Standort, um Fotos und Gemälde in deiner Nähe anzuzeigen. Ohne diese Berechtigung kannst du die App trotzdem nutzen</string>
+    <string name="onboarding_cluster_of_images_description">Eine große Gruppe von\u00A0Bildern. Um alle anzuzeigen, musst du hineinzoomen.</string>
+    <string name="onboarding_date">Jedes Bild hat einen Standort und ein Datum. Dem Datum entspricht eine Farbe.</string>
+    <string name="onboarding_pastvu">Rewind verwendet die PastVu-API, um alle historischen Fotos, Gemälde und die zugehörigen Daten abzurufen</string>
+    <string name="onboarding_location">Rewind benötigt deinen Standort, um Fotos und Gemälde in\u00A0deiner Nähe anzuzeigen. Ohne\u00A0diese Berechtigung kannst du die App trotzdem nutzen.</string>
 
     <!-- M14: then/now comparison -->
     <string name="action_compare">Vergleichen</string>
-    <string name="action_compare_street_view">Mit Google Street View vergleichen</string>
-    <string name="saved_to_photos">In Fotos gesichert</string>
+    <string name="action_compare_street_view">Mit\u00A0Google Street View vergleichen</string>
+    <string name="saved_to_photos">In\u00A0Fotos gesichert</string>
     <string name="comparison_retake">Neu aufnehmen</string>
     <string name="comparison_style_side_by_side">Nebeneinander</string>
-    <string name="comparison_style_card_on_card">Karte auf Karte</string>
+    <string name="comparison_style_card_on_card">Karte auf\u00A0Karte</string>
     <string name="comparison_zoom_in">Vergrößern</string>
     <string name="comparison_zoom_out">Verkleinern</string>
 
@@ -114,17 +114,17 @@
     <string name="colorize">Kolorieren</string>
     <string name="colorization_model_default">Standard</string>
     <string name="colorization_model_compact">Kompakt</string>
-    <string name="colorization_ddcolor_description">Lebendige, natürliche Farben. Gut geeignet für die meisten Fotos.</string>
+    <string name="colorization_ddcolor_description">Lebendige, natürliche Farben. Gut geeignet für\u00A0die meisten Fotos.</string>
     <string name="colorization_eccv16_description">Kleiner und schneller. Die Farben sind weicher und weniger genau.</string>
     <!-- Android-only: the download button's a11y label (iOS shows the glyph alone). -->
     <string name="download">Herunterladen</string>
     <string name="delete">Löschen</string>
     <string name="image_colorization">Bildkolorierung</string>
     <string name="pick_a_model">Wähle ein Modell</string>
-    <string name="colorization_change_later">Du kannst das Modell später in den Einstellungen ändern.</string>
+    <string name="colorization_change_later">Du kannst das Modell später in\u00A0den Einstellungen ändern</string>
     <string name="colorization_model">Kolorierungsmodell</string>
-    <string name="colorization_feature_promo">kostenlos | auf dem Gerät | Open Source</string>
-    <string name="colorization_feature_lead">Bring Farbe in jedes Schwarz-Weiß-Foto – in Sekunden.</string>
+    <string name="colorization_feature_promo">kostenlos | auf\u00A0dem Gerät | Open Source</string>
+    <string name="colorization_feature_lead">Bring Farbe in\u00A0jedes Schwarz-Weiß-Foto – in\u00A0Sekunden</string>
     <string name="colorization_feature_free">Kostenlos, kein Konto nötig</string>
     <string name="colorization_feature_download_once">Das Modell lädst du nur einmal herunter</string>
     <string name="colorization_feature_seconds">Ein Foto dauert etwa 3–10\u00A0Sekunden</string>
@@ -132,15 +132,15 @@
     <string name="colorization_no_color">Es sieht so aus, als hätte das Modell keine Farbe hinzufügen können. Modelle machen Fehler, du kannst ein anderes ausprobieren.</string>
     <string name="colorization_only_tint">Es sieht aus, als wäre das Bild nicht farbiger geworden. Modelle machen Fehler, du kannst ein anderes ausprobieren.</string>
     <string name="onboarding_colorization_title">Bilder kolorieren</string>
-    <string name="onboarding_colorization_description">Bring Farbe in Schwarz-Weiß-Fotos – direkt auf deinem Gerät. Kostenlos, kein Konto nötig.</string>
+    <string name="onboarding_colorization_description">Bring Farbe in\u00A0Schwarz-Weiß-Fotos – direkt auf\u00A0deinem Gerät. Kostenlos, kein Konto nötig.</string>
     <string name="hint_widen_years">Versuche, den Zeitraum zu erweitern</string>
-    <string name="hint_switch_to_photos">Versuche, zu Fotos zu wechseln</string>
+    <string name="hint_switch_to_photos">Versuche, zu\u00A0Fotos zu wechseln</string>
     <string name="hint_move_or_zoom_out">Versuche, die Karte zu verschieben oder herauszuzoomen</string>
-    <string name="placeholder_nothing_in_sight">Nichts in Sicht</string>
+    <string name="placeholder_nothing_in_sight">Nichts in\u00A0Sicht</string>
     <string name="placeholder_all_quiet">Hier ist es ruhig</string>
     <string name="placeholder_empty_for_now">Vorerst leer</string>
     <string name="placeholder_nothing_found">Noch nichts gefunden</string>
     <string name="placeholder_no_traces">Noch keine Spuren</string>
     <string name="placeholder_nothing_to_show">Noch nichts zu zeigen</string>
-    <string name="placeholder_nothing_from_this_time">Nichts aus dieser Zeit</string>
+    <string name="placeholder_nothing_from_this_time">Nichts aus\u00A0dieser Zeit</string>
 </resources>

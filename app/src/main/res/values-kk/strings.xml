@@ -85,14 +85,14 @@
     <string name="onboarding_history_on_a_map">Картадағы тарих</string>
     <string name="onboarding_what_do_images_look_like">Суреттер қалай көрінеді?</string>
     <string name="onboarding_single_image_title">Жалғыз сурет</string>
-    <string name="onboarding_single_image_description">Бағытты көрсетеді. Сурет мәліметтерін көру үшін оны түртіңіз</string>
+    <string name="onboarding_single_image_description">Бағытты көрсетеді. Сурет мәліметтерін көру үшін оны түртіңіз.</string>
     <string name="onboarding_group_of_images_title">Суреттер тобы</string>
-    <string name="onboarding_group_of_images_description">Бір-біріне жақын орналасқан бірнеше сурет. Түрткенде толық тізім ашылады</string>
+    <string name="onboarding_group_of_images_description">Бір-біріне жақын орналасқан бірнеше сурет. Түрткенде толық тізім ашылады.</string>
     <string name="onboarding_cluster_of_images_title">Суреттер тобы</string>
-    <string name="onboarding_cluster_of_images_description">Суреттердің үлкен тобы. Олардың барлығын көру үшін жақындату қажет</string>
-    <string name="onboarding_date">Әр суреттің орны мен күні бар. Күнге сәйкес түс тағайындалған</string>
-    <string name="onboarding_pastvu">Rewind барлық тарихи фотосуреттерді, картиналарды және олармен байланысты деректерді алу үшін PastVu API пайдаланады.</string>
-    <string name="onboarding_location">Rewind сізге жақын жердегі фотосуреттер мен картиналарды көрсету үшін орналасқан жеріңізді қажет етеді. Онсыз да қолданбаны пайдалана аласыз</string>
+    <string name="onboarding_cluster_of_images_description">Суреттердің үлкен тобы. Олардың барлығын көру үшін жақындату қажет.</string>
+    <string name="onboarding_date">Әр суреттің орны мен күні бар. Күнге сәйкес түс тағайындалған.</string>
+    <string name="onboarding_pastvu">Rewind барлық тарихи фотосуреттерді, картиналарды және олармен байланысты деректерді алу үшін PastVu API пайдаланады</string>
+    <string name="onboarding_location">Rewind сізге жақын жердегі фотосуреттер мен картиналарды көрсету үшін орналасқан жеріңізді қажет етеді. Онсыз да қолданбаны пайдалана аласыз.</string>
 
     <!-- M14: then/now comparison -->
     <string name="action_compare">Салыстыру</string>
@@ -124,7 +124,7 @@
     <string name="colorization_change_later">Модельді кейінірек Параметрлерде өзгертуге болады</string>
     <string name="colorization_model">Түстендіру моделі</string>
     <string name="colorization_feature_promo">тегін | құрылғыда | ашық код</string>
-    <string name="colorization_feature_lead">Кез келген ақ-қара суретке бірнеше секундта түс беріңіз.</string>
+    <string name="colorization_feature_lead">Кез келген ақ-қара суретке бірнеше секундта түс беріңіз</string>
     <string name="colorization_feature_free">Тегін, тіркелудің қажеті жоқ</string>
     <string name="colorization_feature_download_once">Модель бір рет қана жүктеледі</string>
     <string name="colorization_feature_seconds">Бір сурет шамамен 3–10\u00A0секундта боялады</string>
