@@ -74,6 +74,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import com.chizberg.rewind.R
 import com.chizberg.rewind.core.util.lerp
 import com.chizberg.rewind.core.util.lerpParameter
@@ -105,32 +107,17 @@ fun FloatingMenu(
     ) {
         ControlsPanel {
             Row(Modifier.padding(PanelPadding)) {
-                Box {
-                    MenuButton(
-                        onClick = { onTimePickerVisibleChanged(true) },
-                        icon = Icons.Rounded.Schedule,
-                        description = stringResource(R.string.year_range),
-                        tint =
-                            if (filters.isRangeModified) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                    )
-                    DropdownMenu(
-                        expanded = isTimePickerVisible,
-                        onDismissRequest = { onTimePickerVisibleChanged(false) },
-                        shape = RoundedCornerShape(PanelCorner),
-                    ) {
-                        YearSelector(
-                            yearRange = filters.yearRange,
-                            maxRange = filters.imageKind.maxRange,
-                            scheme = scheme,
-                            onYearRangeChange = { onFiltersChanged(filters.copy(yearRange = it)) },
-                            modifier = Modifier.width(YearPopoverWidth).padding(SelectorPadding),
-                        )
-                    }
-                }
+                MenuButton(
+                    onClick = { onTimePickerVisibleChanged(true) },
+                    icon = Icons.Rounded.Schedule,
+                    description = stringResource(R.string.year_range),
+                    tint =
+                        if (filters.isRangeModified) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                )
                 MenuPicker(
                     icon = if (mapType.isHybrid) Icons.Rounded.Public else Icons.Outlined.Map,
                     description =
@@ -190,6 +177,30 @@ fun FloatingMenu(
                         ),
                     onSelect = { onFiltersChanged(filters.copy(imageKind = it)) },
                 )
+            }
+        }
+        if (isTimePickerVisible) {
+            Box {
+                Popup(
+                    alignment = Alignment.BottomEnd,
+                    offset =
+                        IntOffset(
+                            0,
+                            -with(LocalDensity.current) { YearPopoverGap.roundToPx() },
+                        ),
+                    onDismissRequest = { onTimePickerVisibleChanged(false) },
+                    properties = PopupProperties(focusable = true),
+                ) {
+                    ControlsPanel {
+                        YearSelector(
+                            yearRange = filters.yearRange,
+                            maxRange = filters.imageKind.maxRange,
+                            scheme = scheme,
+                            onYearRangeChange = { onFiltersChanged(filters.copy(yearRange = it)) },
+                            modifier = Modifier.width(YearPopoverWidth).padding(SelectorPadding),
+                        )
+                    }
+                }
             }
         }
     }
@@ -627,6 +638,7 @@ private val TwoButtonPanelWidth = ToggleHeight * 2 + CapsulePadding * 2
 internal val MenuPanelWidth = ToggleHeight * 3 + PanelPadding * 2
 internal val SidebarToolbarInset = TopBarPadding + TwoButtonPanelWidth
 private val YearPopoverWidth = 352.dp
+private val YearPopoverGap = 10.dp
 private val SelectorPadding = 16.dp
 
 // Thumb geometry echoes iOS `ThumbView` (60x30, corner 15) at a Compose scale; the year label sits
