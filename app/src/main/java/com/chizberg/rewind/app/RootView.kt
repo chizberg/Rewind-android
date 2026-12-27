@@ -2,7 +2,14 @@ package com.chizberg.rewind.app
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
@@ -13,11 +20,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
@@ -28,24 +38,25 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationItemIconPosition
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
-import androidx.compose.material3.Surface
+import androidx.compose.material3.ShortNavigationBarItemDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,6 +73,7 @@ import com.chizberg.rewind.features.map.ui.RewindMap
 import com.chizberg.rewind.features.onboarding.ui.OnboardingView
 import com.chizberg.rewind.features.search.ui.SearchView
 import com.chizberg.rewind.features.settings.ui.SettingsView
+import com.chizberg.rewind.ui.FloatingSurface
 import com.chizberg.rewind.ui.LocalTabBarInset
 import com.chizberg.rewind.ui.Overlay
 import com.chizberg.rewind.ui.OverlayHost
@@ -351,10 +363,8 @@ private fun TabBar(
             .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
     val startInset = insets.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
     val mapStart = verticalHingeStart()?.let { (it - startInset).coerceAtLeast(0.dp) } ?: 0.dp
-    Surface(
+    FloatingSurface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shadowElevation = 6.dp,
         modifier =
             modifier
                 .windowInsetsPadding(insets)
@@ -366,35 +376,63 @@ private fun TabBar(
                         (if (compactHeight) StartItemWidth else ItemWidth) * AppTab.entries.size,
                 ),
     ) {
-        ShortNavigationBar(
-            modifier = Modifier.padding(4.dp),
-            containerColor = Color.Transparent,
-            windowInsets = WindowInsets(0),
-        ) {
+        Row(Modifier.padding(4.dp).fillMaxWidth().selectableGroup()) {
+            val colors = ShortNavigationBarItemDefaults.colors()
             AppTab.entries.forEach { tab ->
-                ShortNavigationBarItem(
-                    selected = tab == selected,
-                    onClick = { onSelect(tab) },
-                    icon = { Icon(tab.icon(selected = tab == selected), null) },
-                    label = {
+                val isSelected = tab == selected
+                val fraction by animateFloatAsState(if (isSelected) 1f else 0f)
+
+                fun mix(
+                    from: Color,
+                    to: Color,
+                ) = lerp(from, to, fraction)
+                val interactionSource = remember { MutableInteractionSource() }
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .selectable(
+                            selected = isSelected,
+                            interactionSource = interactionSource,
+                            indication = null,
+                            role = Role.Tab,
+                            onClick = { onSelect(tab) },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .clip(CircleShape)
+                            .background(mix(Color.Transparent, colors.selectedIndicatorColor))
+                            .indication(interactionSource, ripple()),
+                    )
+                    val content = @Composable {
+                        val tint = mix(colors.unselectedIconColor, colors.selectedIconColor)
+                        Icon(tab.icon(isSelected), null, Modifier.size(28.dp), tint)
                         Text(
                             stringResource(tab.label),
                             modifier = Modifier.padding(horizontal = 2.dp),
+                            color = mix(colors.unselectedTextColor, colors.selectedTextColor),
                             maxLines = 1,
-                            autoSize =
-                                TextAutoSize.StepBased(
-                                    minFontSize = 5.sp,
-                                    maxFontSize = LocalTextStyle.current.fontSize,
-                                ),
+                            style = MaterialTheme.typography.labelMedium,
+                            lineHeight = 12.sp,
+                            autoSize = TextAutoSize.StepBased(5.sp, 10.sp),
                         )
-                    },
-                    iconPosition =
-                        if (compactHeight) {
-                            NavigationItemIconPosition.Start
-                        } else {
-                            NavigationItemIconPosition.Top
-                        },
-                )
+                    }
+                    if (compactHeight) {
+                        Row(
+                            Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) { content() }
+                    } else {
+                        Column(
+                            Modifier.padding(vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) { content() }
+                    }
+                }
             }
         }
     }

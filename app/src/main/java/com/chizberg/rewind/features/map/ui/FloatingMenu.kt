@@ -2,7 +2,6 @@ package com.chizberg.rewind.features.map.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -83,6 +82,8 @@ import com.chizberg.rewind.domain.ImageRequestFilters
 import com.chizberg.rewind.domain.MapType
 import com.chizberg.rewind.features.imagelist.ui.fadeBrush
 import com.chizberg.rewind.features.map.SidebarVisibility
+import com.chizberg.rewind.ui.FloatingSurface
+import com.chizberg.rewind.ui.floatingBorder
 import com.chizberg.rewind.ui.toComposeColor
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Brush as GradientBrush
@@ -293,17 +294,7 @@ internal fun ControlsPanel(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(PanelCorner),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border =
-            BorderStroke(
-                Hairline,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = HAIRLINE_ALPHA),
-            ),
-        content = content,
-    )
+    FloatingSurface(RoundedCornerShape(PanelCorner), modifier, content)
 }
 
 private class PickerOption<T>(
@@ -587,11 +578,7 @@ private fun YearThumb(
             // No shadow of its own: there are none left in the chrome, and M3 wouldn't stack
             // elevation anyway (its own slider thumbs carry none either). Separation from the
             // gradient underneath is the hairline's job.
-            border =
-                BorderStroke(
-                    Hairline,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = HAIRLINE_ALPHA),
-                ),
+            border = floatingBorder(),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
@@ -629,13 +616,6 @@ private fun yearOf(
 
 private val PanelCorner = 28.dp
 
-// The one outline the chrome uses — panels and thumbs alike — instead of the canon's elevation
-// level 2 (see [ControlsPanel]); nothing here carries a shadow now, so nothing needs a second one
-// either. `outlineVariant` is already M3's quietest outline, and at full strength it still drew the
-// eye over a busy map, so it runs at half: enough to state an edge, not enough to be read as one
-// more thing on screen.
-private val Hairline = 1.dp
-private const val HAIRLINE_ALPHA = 0.5f
 private val PanelPadding = 4.dp
 internal val TopBarPadding = 15.dp
 private val TopBarTitlePadding = 16.dp

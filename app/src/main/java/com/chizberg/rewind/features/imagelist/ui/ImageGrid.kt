@@ -68,8 +68,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -84,6 +85,7 @@ import com.chizberg.rewind.domain.ModelImage
 import com.chizberg.rewind.features.imagelist.ImageCardTitleStyle
 import com.chizberg.rewind.features.map.ui.RewindAsyncImage
 import com.chizberg.rewind.ui.ImageDateBadge
+import com.chizberg.rewind.ui.theme.RewindSerif
 import com.chizberg.rewind.ui.toArgbImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -248,8 +250,12 @@ fun ImageCard(
                 color = titleColor,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
-                style = titleTextStyle,
-                fontFamily = FontFamily.Serif,
+                style =
+                    titleTextStyle.copy(
+                        hyphens = Hyphens.Auto,
+                        lineBreak = LineBreak.Paragraph,
+                    ),
+                fontFamily = RewindSerif,
                 fontWeight = FontWeight.Bold,
             )
         }
@@ -419,7 +425,7 @@ private const val MIN_COLUMNS = 1
 private val Spacing = 10.dp
 private val ColumnShift = 60.dp
 private val MaxCardWidth = 250.dp
-private val CardRadius = 25.dp
+internal val CardRadius = 25.dp
 private val BadgeRadius = 10.dp
 private val TitleBlur = 35.dp
 private val DarkTitle = Color(0xFF262626)

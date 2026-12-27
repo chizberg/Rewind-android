@@ -79,7 +79,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -132,12 +131,14 @@ import com.chizberg.rewind.features.map.ui.RewindAsyncImage
 import com.chizberg.rewind.features.map.ui.rememberRewindImageRequest
 import com.chizberg.rewind.network.ImageQuality
 import com.chizberg.rewind.ui.DirectionBadge
+import com.chizberg.rewind.ui.FloatingSurface
 import com.chizberg.rewind.ui.HideStatusBar
 import com.chizberg.rewind.ui.ImageDateBadge
 import com.chizberg.rewind.ui.Overlay
 import com.chizberg.rewind.ui.SavedBanner
 import com.chizberg.rewind.ui.rainbowColors
 import com.chizberg.rewind.ui.rememberImageBitmap
+import com.chizberg.rewind.ui.theme.RewindSerif
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.saket.telephoto.zoomable.ZoomSpec
@@ -250,7 +251,7 @@ fun ImageDetailsView(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ControlsPanel(Modifier.shadow(3.dp, CircleShape)) {
+                ControlsPanel {
                     Row(Modifier.padding(horizontal = 2.dp)) {
                         state.toolbarButtons.forEach { button ->
                             ToolbarButton(
@@ -373,7 +374,8 @@ private fun ScrollContent(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .windowInsetsPadding(WindowInsets.safeDrawing),
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(top = ToolbarClearance),
     ) {
         DetailsPicture(
             image = state.image,
@@ -442,7 +444,7 @@ private fun SplitContent(
                             WindowInsets.safeDrawing.only(
                                 WindowInsetsSides.Start + WindowInsetsSides.Vertical,
                             ),
-                        ),
+                        ).padding(top = ToolbarClearance),
                 contentScale = ContentScale.Fit,
                 reserveSpace = false,
             )
@@ -456,7 +458,7 @@ private fun SplitContent(
                     WindowInsets.safeDrawing.only(
                         WindowInsetsSides.End + WindowInsetsSides.Vertical,
                     ),
-                ).padding(top = ToolbarHeight + 16.dp),
+                ).padding(top = ToolbarClearance),
         ) {
             ColorizationCheckRow(state, model::invoke)
             TextDetails(
@@ -688,7 +690,7 @@ private fun TitleRow(
                 text = shown,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Serif,
+                fontFamily = RewindSerif,
             )
         }
         Row(
@@ -916,14 +918,7 @@ private fun OverlayButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 3.dp,
-    ) {
+    FloatingSurface(onClick = onClick, shape = RoundedCornerShape(50), modifier = modifier) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
@@ -1191,21 +1186,17 @@ private fun ColorizeButton(
                 Modifier
                     .matchParentSize()
                     .graphicsLayer {
-                        alpha = shadowAlpha
                         rotationZ = angle.value
                         scaleX = RAINBOW_SHADOW_SCALE
                         scaleY = RAINBOW_SHADOW_SCALE
                     }.blur(RainbowShadowBlur, BlurredEdgeTreatment.Unbounded)
-                    .background(Brush.sweepGradient(rainbowColors()), CircleShape),
+                    .background(Brush.sweepGradient(rainbowColors()), CircleShape, shadowAlpha),
             )
         }
-        Surface(
+        FloatingSurface(
             onClick = onClick,
             enabled = phase != ColorizePhase.Colorizing,
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = 3.dp,
             modifier = Modifier.semantics { contentDescription = label },
         ) {
             Crossfade(phase, label = "colorizePhase") { shown ->
@@ -1285,3 +1276,4 @@ private const val FULL_TURN = 360f
 private const val RAINBOW_SHADOW_SCALE = 1.3f
 private val RainbowShadowBlur = 10.dp
 private val ToolbarHeight = 48.dp
+private val ToolbarClearance = ToolbarHeight + 16.dp

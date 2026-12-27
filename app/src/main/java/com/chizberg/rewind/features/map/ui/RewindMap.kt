@@ -172,7 +172,7 @@ fun RewindMap(
     val windowPx = LocalWindowInfo.current.containerSize
     val windowSize = with(localDensity) { windowPx.toSize().toDpSize() }
     val isCompactHeight = isCompactHeight()
-    val showsSidebar = !isCompactHeight && windowSize.width >= SidebarMinWidth
+    val showsSidebar = windowSize.width >= SidebarMinWidth
     LaunchedEffect(showsSidebar) { mapModel(MapAction.External.WindowSizeChanged(showsSidebar)) }
     val menuEndPadding = if (isCompactHeight) SearchCapsuleInset + MenuGap else MenuPaddingH
     val density = localDensity.density

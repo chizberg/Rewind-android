@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.chizberg.rewind.R
@@ -32,6 +31,7 @@ import com.chizberg.rewind.domain.GradientScheme
 import com.chizberg.rewind.domain.ImageRequestFilters
 import com.chizberg.rewind.features.map.ui.AnnotationIconFactory
 import com.chizberg.rewind.features.map.ui.YearSelector
+import com.chizberg.rewind.ui.theme.RewindSerif
 
 /**
  * The onboarding's second page. Port of iOS `AnnotationsScreen`: what the three kinds of map marker
@@ -60,7 +60,7 @@ fun AnnotationsScreen(
             Text(
                 text = stringResource(R.string.onboarding_history_on_a_map),
                 style = MaterialTheme.typography.displaySmall,
-                fontFamily = FontFamily.Serif,
+                fontFamily = RewindSerif,
                 fontWeight = FontWeight.Bold,
             )
             Text(

@@ -3,6 +3,7 @@ package com.chizberg.rewind.app
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.net.toUri
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -57,6 +58,7 @@ import com.chizberg.rewind.network.invoke
 import com.chizberg.rewind.network.okHttpRequestPerformer
 import com.chizberg.rewind.persistence.FavoritesStorage
 import com.chizberg.rewind.persistence.JsonPreference
+import com.chizberg.rewind.ui.theme.SansFont
 import com.google.android.libraries.places.api.Places
 import com.google.android.libraries.places.api.net.PlacesClient
 import kotlinx.coroutines.CoroutineScope
@@ -437,7 +439,9 @@ class AppGraph(
             colorizationModel = {
                 settings.value.colorizationModel?.let(colorizationModelStore::localModel)
             },
-            colorizationMark = ::drawColorizationMark,
+            colorizationMark = { width, height ->
+                drawColorizationMark(ResourcesCompat.getFont(appContext, SansFont), width, height)
+            },
             makeColorizationPicker = { colorize -> makeColorizationPicker(colorize) },
             translate = remotes.translate,
             detectLanguage = languageDetector,
