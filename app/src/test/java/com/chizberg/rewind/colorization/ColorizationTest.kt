@@ -255,6 +255,31 @@ class WatermarkedImageTest {
     }
 
     @Test
+    fun aScaledDownOriginalIsCutInTheSameProportion() {
+        val photo = listOf(200, 120, 40)
+        val strip = listOf(90, 90, 90)
+        val image = rgbImage(1, 40, List(37) { photo } + List(3) { strip })
+
+        val split = splitWatermark(image, watermarkHeight = 83, contentHeight = 1000)
+
+        assertEquals(List(36) { photo }, split.content.rgbBytes())
+        assertEquals(List(1) { photo } + List(3) { strip }, split.watermark?.rgbBytes())
+    }
+
+    @Test
+    fun aTallerFileOrOneWithoutAStripStaysWhole() {
+        val image = rgbImage(1, 4, List(4) { listOf(1, 2, 3) })
+
+        assertEquals(null, splitWatermark(image, watermarkHeight = 1, contentHeight = 2).watermark)
+        assertEquals(null, splitWatermark(image, watermarkHeight = 0, contentHeight = 4).watermark)
+        assertEquals(null, splitWatermark(image, watermarkHeight = 0, contentHeight = 0).watermark)
+        assertEquals(
+            4,
+            splitWatermark(image, watermarkHeight = 0, contentHeight = 0).content.height,
+        )
+    }
+
+    @Test
     fun stitchingKeepsTheContentProportions() {
         for ((width, height) in listOf(30 to 20, 20 to 30)) {
             val content = List(width * height) { listOf(it % 251, it * 7 % 253, it * 13 % 255) }
