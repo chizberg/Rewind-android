@@ -44,10 +44,10 @@
     <string name="map">Карта</string>
     <string name="settings_open_cluster_previews">Открывать превью больших кластеров по\u00A0тапу</string>
     <string name="settings_section_app_icon">Иконка приложения</string>
-    <string name="app_icon_default">По умолчанию</string>
+    <string name="app_icon_default">По\u00A0умолчанию</string>
     <string name="app_icon_map">Карта</string>
     <string name="app_icon_pins">Метки</string>
-    <string name="app_icon_pins_map">Метки на карте</string>
+    <string name="app_icon_pins_map">Метки на\u00A0карте</string>
     <string name="app_icon_camera_roll">Фотоплёнка</string>
     <string name="settings_section_gradient_picker">Выбор градиента</string>
     <string name="settings_section_pastvu">PastVu</string>

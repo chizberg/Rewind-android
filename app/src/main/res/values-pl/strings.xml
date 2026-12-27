@@ -47,7 +47,7 @@
     <string name="app_icon_default">Domyślny</string>
     <string name="app_icon_map">Mapa</string>
     <string name="app_icon_pins">Pinezki</string>
-    <string name="app_icon_pins_map">Pinezki i mapa</string>
+    <string name="app_icon_pins_map">Pinezki i\u00A0mapa</string>
     <string name="app_icon_camera_roll">Klisza</string>
     <string name="settings_section_gradient_picker">Wybór gradientu</string>
     <string name="settings_section_pastvu">PastVu</string>
