@@ -59,11 +59,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chizberg.rewind.R
 import com.chizberg.rewind.domain.GradientScheme
-import com.chizberg.rewind.features.colorization.ui.ColorizationPickerScreen
 import com.chizberg.rewind.features.settings.SettingsAction
 import com.chizberg.rewind.features.settings.SettingsModel
 import com.chizberg.rewind.ui.LocalTabBarInset
-import com.chizberg.rewind.ui.Overlay
 import com.chizberg.rewind.ui.toComposeColor
 
 /**
@@ -195,17 +193,6 @@ fun SettingsView(
                 }
             }
         }
-    }
-
-    // iOS pushes the picker in the settings' navigation stack; here it is the next overlay layer.
-    Overlay(
-        target = state.colorizationPicker,
-        onBack = { model(SettingsAction.ColorizationPicker.Dismiss) },
-    ) { picker ->
-        ColorizationPickerScreen(
-            model = picker,
-            onDismiss = { model(SettingsAction.ColorizationPicker.Dismiss) },
-        )
     }
 }
 

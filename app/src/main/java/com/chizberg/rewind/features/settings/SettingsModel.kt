@@ -1,7 +1,9 @@
 package com.chizberg.rewind.features.settings
 
+import com.chizberg.rewind.app.Screen
 import com.chizberg.rewind.core.redux.Property
 import com.chizberg.rewind.core.redux.Reducer
+import com.chizberg.rewind.core.redux.Variable
 import com.chizberg.rewind.core.util.Haptics
 import com.chizberg.rewind.domain.GradientScheme
 import com.chizberg.rewind.features.colorization.ColorizationPickerModel
@@ -21,8 +23,6 @@ typealias SettingsModel = Reducer<SettingsViewState, SettingsAction>
  */
 data class SettingsViewState(
     val stored: SettingsState,
-    /** iOS `ui.colorizationPicker`: the model picker pushed from the "Image Colorization" row. */
-    val colorizationPicker: ColorizationPickerModel? = null,
 )
 
 /**
@@ -45,8 +45,6 @@ sealed interface SettingsAction {
 
     sealed interface ColorizationPicker : SettingsAction {
         data object Present : ColorizationPicker
-
-        data object Dismiss : ColorizationPicker
     }
 
     data object OpenRepo : SettingsAction
@@ -103,6 +101,8 @@ fun makeSettingsViewModel(
     makeColorizationPicker: () -> ColorizationPickerModel = {
         error("No colorization picker factory was injected")
     },
+    pushScreen: (Screen) -> Unit,
+    isLastScreen: Variable<Boolean>,
 ): SettingsModel =
     Reducer<SettingsViewState, SettingsAction>(
         initial = SettingsViewState(stored = settings.value),
@@ -122,10 +122,16 @@ fun makeSettingsViewModel(
                 state.copy(stored = stored)
             }
 
-            SettingsAction.ColorizationPicker.Present ->
-                state.copy(colorizationPicker = makeColorizationPicker())
-
-            SettingsAction.ColorizationPicker.Dismiss -> state.copy(colorizationPicker = null)
+            SettingsAction.ColorizationPicker.Present -> {
+                if (isLastScreen.value) {
+                    effect {
+                        pushScreen(
+                            Screen(Screen.Value.ColorizationPicker(makeColorizationPicker())),
+                        )
+                    }
+                }
+                state
+            }
 
             SettingsAction.Contact -> {
                 effect { urlOpener(CONTACT_URL) }

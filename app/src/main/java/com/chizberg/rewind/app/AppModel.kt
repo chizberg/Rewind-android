@@ -1,15 +1,16 @@
 package com.chizberg.rewind.app
 
 import androidx.annotation.StringRes
+import com.chizberg.rewind.core.redux.AsyncEffect
 import com.chizberg.rewind.core.redux.Property
 import com.chizberg.rewind.core.redux.Reducer
+import com.chizberg.rewind.core.redux.Variable
 import com.chizberg.rewind.domain.Coordinate
 import com.chizberg.rewind.domain.GradientScheme
 import com.chizberg.rewind.domain.ImageSorting
 import com.chizberg.rewind.domain.ModelImage
-import com.chizberg.rewind.features.details.ImageDetailsModel
-import com.chizberg.rewind.features.imagelist.ImageListModel
-import com.chizberg.rewind.features.imagelist.makeImageListModel
+import com.chizberg.rewind.features.imagelist.ImageListKind
+import com.chizberg.rewind.features.imagelist.makeImageListScreen
 import com.chizberg.rewind.features.map.CameraFocus
 import com.chizberg.rewind.features.onboarding.OnboardingModel
 import com.chizberg.rewind.features.search.SearchModel
@@ -25,15 +26,11 @@ private const val SHOW_ON_MAP_ZOOM = 17f
 enum class AppTab { Map, Favorites, Settings }
 
 /**
- * State-managed overlays over the map. Port of iOS `AppState`: the image-details screen, the image
- * list, the first-run onboarding, the place search, an app-level alert, and the active tint
- * scheme.
+ * State-managed overlays over the map. Port of iOS `AppState`: the first-run onboarding, the place
+ * search, an app-level alert, the active tint scheme, and the screens pushed over the map.
  *
  * Divergence: no `Identified` wrapper — Compose keys overlays off content presence, so a nullable
- * child model is enough. [previewedImage] and [previewedList] are siblings, as on iOS: details
- * opened straight from a pin live in [previewedImage]; details opened from inside a list live in the
- * list's own `ImageListState.imageDetails`, so clearing [previewedList] tears the whole list subtree
- * (its nested details included) down at once.
+ * child model is enough.
  *
  * [onboardingModel] is the odd one: it is seeded non-null at construction (and only then) when the
  * "already shown" flag says so — iOS does the same, `makeOnboardingViewModel` returning nil being
@@ -42,37 +39,32 @@ enum class AppTab { Map, Favorites, Settings }
 data class AppState(
     val gradientScheme: GradientScheme,
     val selectedTab: AppTab = AppTab.Map,
-    val previewedImage: ImageDetailsModel? = null,
-    val previewedList: ImageListModel? = null,
     val settingsModel: SettingsModel? = null,
     val onboardingModel: OnboardingModel? = null,
     val searchModel: SearchModel? = null,
     val alert: AlertParams? = null,
+    val navigationPath: List<Screen> = emptyList(),
 )
 
 sealed interface AppAction {
     sealed interface ImageDetails : AppAction {
         data class Present(
             val image: ModelImage,
-            val source: String,
+            val source: TransitionSource,
         ) : ImageDetails
-
-        data object Dismiss : ImageDetails
     }
 
     /**
-     * The image-list overlay. Port of iOS `AppAction.ImageList`. iOS threads a `source` string on
-     * each present (the shared-element transition id); this port has no shared-element transition,
-     * so that field is dropped. [Present] carries a resolved title resource (the local-cluster
-     * "Cluster" list).
+     * The image-list overlay. Port of iOS `AppAction.ImageList`. [Present] carries a resolved title
+     * resource (the local-cluster "Cluster" list).
      */
     sealed interface ImageList : AppAction {
         data class Present(
             val images: List<ModelImage>,
+            val kind: ImageListKind,
+            val source: TransitionSource?,
             @StringRes val title: Int,
         ) : ImageList
-
-        data object Dismiss : ImageList
     }
 
     /**
@@ -109,10 +101,22 @@ sealed interface AppAction {
     data class SetGradientScheme(
         val scheme: GradientScheme,
     ) : AppAction
+
+    sealed interface Navigation : AppAction {
+        data class StackChanged(
+            val path: List<Screen>,
+        ) : Navigation
+
+        data object PopToRoot : Navigation
+    }
+
+    sealed interface Internal : AppAction {
+        data object NavigatedToRoot : Internal
+    }
 }
 
-/** Builds an [ImageDetailsModel] for a tapped image. Port of iOS `ImageDetailsFactory`. */
-typealias ImageDetailsFactory = (ModelImage, String) -> ImageDetailsModel
+/** Builds the details screen for a tapped image. Port of iOS `ImageDetailsFactory`. */
+typealias ImageDetailsFactory = (ModelImage, TransitionSource) -> Screen
 
 /** Builds a [SearchModel] for one opening of the search screen. Port of iOS `searchModelFactory`. */
 typealias SearchModelFactory = () -> SearchModel
@@ -123,12 +127,10 @@ typealias SettingsModelFactory = () -> SettingsModel
 /**
  * Builds the app reducer. Port of iOS `makeAppModel`.
  *
- * Divergences:
- * - iOS `imageDetails(.dismiss)` also fires `performMapAction(.previewClosed)` to deselect the
- *   tapped MapKit annotation. Our annotations aren't a MapKit selection (a tap is a transient
- *   gesture, no selection state to clear), so dismiss only closes the overlay and pokes
- *   [requestReview] — the store-review counter (`ReviewPrompter`). `imageList(.dismiss)` likewise
- *   only clears the list (its `previewClosed` is beside the point too).
+ * Divergence: iOS `navigatedToRoot` also fires `performMapAction(.previewClosed)` to deselect the
+ * tapped MapKit annotation. Our annotations aren't a MapKit selection (a tap is a transient gesture,
+ * no selection state to clear), so it only pokes [requestReview] — the store-review counter
+ * (`ReviewPrompter`).
  *
  * [onboardingModel] is passed in already built — or null when the flag says it has been seen (iOS
  * hands `makeAppModel` the same optional) — and simply seeds the initial state.
@@ -143,6 +145,9 @@ fun makeAppModel(
     focusCamera: (CameraFocus) -> Unit,
     requestReview: () -> Unit,
     initialGradientScheme: GradientScheme,
+    pushScreen: (Screen) -> Unit,
+    popToRoot: () -> Unit,
+    openedScreens: Variable<List<Screen>>,
     scope: CoroutineScope,
 ): AppModel =
     Reducer(
@@ -152,32 +157,35 @@ fun makeAppModel(
                 onboardingModel = onboardingModel,
             ),
         scope = scope,
-    ) { state, action, effect, _ ->
+    ) { state, action, effect, asyncEffect ->
         when (action) {
-            is AppAction.ImageDetails.Present ->
-                state.copy(
-                    previewedImage = imageDetailsFactory(action.image, action.source),
-                )
-
-            AppAction.ImageDetails.Dismiss -> {
-                effect { requestReview() }
-                state.copy(previewedImage = null)
+            is AppAction.ImageDetails.Present -> {
+                if (openedScreens.value.isEmpty()) {
+                    val screen = imageDetailsFactory(action.image, action.source)
+                    effect { pushScreen(screen) }
+                }
+                state
             }
 
-            is AppAction.ImageList.Present ->
-                state.copy(
-                    previewedList =
-                        makeImageListModel(
+            is AppAction.ImageList.Present -> {
+                if (openedScreens.value.isEmpty()) {
+                    val screen =
+                        makeImageListScreen(
                             title = action.title,
+                            kind = action.kind,
+                            source = action.source,
                             images = action.images,
                             listUpdates = emptyFlow(),
                             imageDetailsFactory = imageDetailsFactory,
                             sorting = sorting,
+                            pushScreen = pushScreen,
+                            openedScreens = openedScreens,
                             scope = scope,
-                        ),
-                )
-
-            AppAction.ImageList.Dismiss -> state.copy(previewedList = null)
+                        )
+                    effect { pushScreen(screen) }
+                }
+                state
+            }
 
             AppAction.Search.Present -> state.copy(searchModel = searchModelFactory())
 
@@ -192,14 +200,11 @@ fun makeAppModel(
                 }
 
             is AppAction.ShowOnMap -> {
-                effect { requestReview() }
-                effect { focusCamera(CameraFocus(action.coordinate, SHOW_ON_MAP_ZOOM)) }
-                state.copy(
-                    selectedTab = AppTab.Map,
-                    settingsModel = null,
-                    previewedImage = null,
-                    previewedList = null,
-                )
+                effect {
+                    popToRoot()
+                    focusCamera(CameraFocus(action.coordinate, SHOW_ON_MAP_ZOOM))
+                }
+                state.copy(selectedTab = AppTab.Map, settingsModel = null)
             }
 
             AppAction.Onboarding.Dismiss -> state.copy(onboardingModel = null)
@@ -209,5 +214,24 @@ fun makeAppModel(
             AppAction.Alert.Dismiss -> state.copy(alert = null)
 
             is AppAction.SetGradientScheme -> state.copy(gradientScheme = action.scheme)
+
+            is AppAction.Navigation.StackChanged -> {
+                if (state.navigationPath.isNotEmpty() && action.path.isEmpty()) {
+                    asyncEffect(
+                        AsyncEffect.anotherAction(action = AppAction.Internal.NavigatedToRoot),
+                    )
+                }
+                state.copy(navigationPath = action.path)
+            }
+
+            AppAction.Navigation.PopToRoot -> {
+                effect { popToRoot() }
+                state
+            }
+
+            AppAction.Internal.NavigatedToRoot -> {
+                effect { requestReview() }
+                state
+            }
         }
     }

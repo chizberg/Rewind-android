@@ -2,6 +2,8 @@
 
 package com.chizberg.rewind.features.details
 
+import com.chizberg.rewind.app.Screen
+import com.chizberg.rewind.app.TransitionSource
 import com.chizberg.rewind.colorization.BlockingModel
 import com.chizberg.rewind.colorization.ColorizationCheck
 import com.chizberg.rewind.colorization.ColorizationModel
@@ -13,6 +15,7 @@ import com.chizberg.rewind.colorization.image.ArgbImage
 import com.chizberg.rewind.colorization.image.GrayPlane
 import com.chizberg.rewind.colorization.image.PlaneSize
 import com.chizberg.rewind.colorization.tinyPhoto
+import com.chizberg.rewind.core.redux.Variable
 import com.chizberg.rewind.domain.Coordinate
 import com.chizberg.rewind.domain.ImageDate
 import com.chizberg.rewind.domain.ModelImage
@@ -59,11 +62,46 @@ class ImageDetailsModelTest {
 
             advanceUntilIdle()
 
-            assertNotNull(model.state.value.anotherImageModel)
+            assertNotNull(harness.lastPushedImage)
             // loadingAnotherImage clears once the child screen is presented
             assertFalse(model.state.value.loadingAnotherImage)
             assertEquals(listOf(linkedCid), harness.requestedCids)
             assertTrue(harness.openedUrls.isEmpty()) // recursion, not a browser hand-off
+        }
+
+    @Test
+    fun linkedPhotoWithoutCoordinateHidesLocationButtons() =
+        reducerTest { scope ->
+            val harness = Harness(scope)
+            val model = harness.makeModel(linkedCoordinate = null)
+            assertTrue(ImageDetailsAction.Button.ShowOnMap in model.state.value.actionButtons)
+
+            model(ImageDetailsAction.DescriptionLink("https://pastvu.com/p/2394944"))
+            advanceUntilIdle()
+
+            val linked = harness.lastPushedImage
+            assertNotNull(linked)
+            assertEquals(
+                listOf(
+                    ImageDetailsAction.Button.CompareCamera,
+                    ImageDetailsAction.Button.ViewOnWeb,
+                ),
+                linked?.state?.value?.actionButtons,
+            )
+        }
+
+    @Test
+    fun linkedPhotoLoadedAfterPopIsNotPushed() =
+        reducerTest { scope ->
+            val harness = Harness(scope)
+            val model = harness.makeModel()
+
+            model(ImageDetailsAction.DescriptionLink("https://pastvu.com/p/2223969"))
+            harness.isPopped = true
+            advanceUntilIdle()
+
+            assertFalse(model.state.value.loadingAnotherImage)
+            assertNull(harness.lastPushedImage)
         }
 
     /** A link to an external host opens in the browser instead of recursing. */
@@ -79,7 +117,7 @@ class ImageDetailsModelTest {
 
             assertEquals(listOf(external), harness.openedUrls)
             assertFalse(model.state.value.loadingAnotherImage)
-            assertNull(model.state.value.anotherImageModel)
+            assertNull(harness.lastPushedImage)
             assertTrue(harness.requestedCids.isEmpty())
         }
 
@@ -96,7 +134,7 @@ class ImageDetailsModelTest {
             advanceUntilIdle()
 
             assertEquals(listOf(userPage), harness.openedUrls)
-            assertNull(model.state.value.anotherImageModel)
+            assertNull(harness.lastPushedImage)
             assertTrue(harness.requestedCids.isEmpty())
         }
 
@@ -371,6 +409,11 @@ private class Harness(
 ) {
     val openedUrls = mutableListOf<String>()
     val requestedCids = mutableListOf<Int>()
+    val pushedScreens = mutableListOf<Screen>()
+    var isPopped = false
+
+    val lastPushedImage: ImageDetailsModel?
+        get() = pushedScreens.mapNotNull { (it.value as? Screen.Value.Image)?.model }.lastOrNull()
 
     /**
      * [imageTitle]/[detailsDescription] default to the pre-M15 fixtures (empty title, no
@@ -389,54 +432,79 @@ private class Harness(
         translate: Remote<TranslateParams, String> =
             Remote { TODO("this test dispatched .Translate without supplying a translate stub") },
         colorizationModel: ColorizationModel? = null,
-    ): ImageDetailsModel =
-        makeImageDetailsModel(
-            modelImage = mockImage(cid = 1, title = imageTitle),
-            remote =
-                Remote { cid ->
-                    requestedCids += cid
-                    mockDetails(cid, description = detailsDescription)
+        linkedCoordinate: Coordinate? = Coordinate(latitude = 0.0, longitude = 0.0),
+    ): ImageDetailsModel {
+        fun build(
+            image: ModelImage,
+            cachedDetails: ModelImageDetails?,
+            source: TransitionSource,
+        ): ImageDetailsModel =
+            makeImageDetailsModel(
+                modelImage = image,
+                remote =
+                    Remote { cid ->
+                        requestedCids += cid
+                        mockDetails(
+                            cid,
+                            description = detailsDescription,
+                            coordinate = linkedCoordinate,
+                        )
+                    },
+                cachedDetails = cachedDetails,
+                detectLanguage = detectLanguage,
+                source = source,
+                isFavorite = { false },
+                setFavorite = { _, _ -> },
+                showOnMap = {},
+                canOpenUrl = { true },
+                urlOpener = { openedUrls += it },
+                saveImage = { _, _ -> },
+                shareImage = {},
+                translate = translate,
+                colorizationModel = { colorizationModel },
+                colorizationMark = { w, h -> ArgbImage(w, h, IntArray(w * h)) },
+                extractModelImage = { details ->
+                    mockImage(cid = details.cid, coordinate = details.coordinate)
                 },
+                pushScreen = { pushedScreens += it },
+                imageDetailsFactory = { image, source ->
+                    Screen(Screen.Value.Image(build(image, cachedDetails = null, source = source)))
+                },
+                isLastScreen = Variable { !isPopped && pushedScreens.isEmpty() },
+                scope = scope,
+            )
+        return build(
+            mockImage(cid = 1, title = imageTitle),
             cachedDetails = cachedDetails,
-            detectLanguage = detectLanguage,
-            openSource = "",
-            isFavorite = { false },
-            setFavorite = { _, _ -> },
-            showOnMap = {},
-            canOpenUrl = { true },
-            urlOpener = { openedUrls += it },
-            saveImage = { _, _ -> },
-            shareImage = {},
-            translate = translate,
-            colorizationModel = { colorizationModel },
-            colorizationMark = { w, h -> ArgbImage(w, h, IntArray(w * h)) },
-            extractModelImage = { details -> mockImage(cid = details.cid) },
-            scope = scope,
+            source = TransitionSource.Image.Link,
         )
+    }
 }
 
 private fun mockImage(
     cid: Int,
     title: String = "",
+    coordinate: Coordinate? = Coordinate(latitude = 0.0, longitude = 0.0),
 ): ModelImage =
     ModelImage(
         cid = cid,
         imagePath = "",
         title = title,
         dir = null,
-        coordinate = Coordinate(latitude = 0.0, longitude = 0.0),
+        coordinate = coordinate,
         date = ImageDate(year = 1900, year2 = 1900),
     )
 
 private fun mockDetails(
     cid: Int,
     description: String? = null,
+    coordinate: Coordinate? = Coordinate(latitude = 0.0, longitude = 0.0),
 ): ModelImageDetails =
     ModelImageDetails(
         cid = cid,
         title = "",
         direction = null,
-        coordinate = Coordinate(latitude = 0.0, longitude = 0.0),
+        coordinate = coordinate,
         date = ImageDate(year = 1900, year2 = 1900),
         description = description,
         source = null,

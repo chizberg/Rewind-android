@@ -18,6 +18,7 @@ import com.chizberg.rewind.colorization.ColorizationModelStore
 import com.chizberg.rewind.colorization.colorizationManifestRequest
 import com.chizberg.rewind.core.redux.Property
 import com.chizberg.rewind.core.redux.Reducer
+import com.chizberg.rewind.core.redux.Variable
 import com.chizberg.rewind.domain.ImageSorting
 import com.chizberg.rewind.domain.ModelImage
 import com.chizberg.rewind.domain.ModelImageDetails
@@ -35,6 +36,7 @@ import com.chizberg.rewind.features.details.makeImageDetailsModel
 import com.chizberg.rewind.features.favorites.FavoritesModel
 import com.chizberg.rewind.features.favorites.isFavorite
 import com.chizberg.rewind.features.favorites.makeFavoritesModel
+import com.chizberg.rewind.features.imagelist.ImageListKind
 import com.chizberg.rewind.features.imagelist.ImageListModel
 import com.chizberg.rewind.features.imagelist.makeImageListModel
 import com.chizberg.rewind.features.map.CameraFocus
@@ -77,6 +79,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.serializer
 import okhttp3.OkHttpClient
 import java.io.File
+import java.util.UUID
 
 /** Zoom the map settles at on a found place (iOS `AppGraph`'s `focusOn(..., zoom: 15)`) — wider
  *  than "show on map"'s z17, since a place is a neighbourhood, not a single photo. */
@@ -359,7 +362,7 @@ class AppGraph(
      * snapshots with, and a fresh orientation sensor subscription. The availability remote is bound
      * to this photo's coordinate right here, mirroring iOS's `.mapArgs { modelImage.coordinate }`.
      */
-    private val comparisonFactory: ComparisonFactory = { image, mode, colorized ->
+    private val comparisonFactory: ComparisonFactory = { image, mode, colorized, source ->
         val renderer = ComparisonRenderer()
         val cameraSession =
             when (mode) {
@@ -405,6 +408,7 @@ class AppGraph(
                                 ).filter { it.isNotBlank() }.joinToString("\n\n"),
                         )
                     },
+                    source = source,
                     scope = presentationScope,
                 ),
             cameraSession = cameraSession,
@@ -417,47 +421,64 @@ class AppGraph(
     // description that needs classifying (see MlKitLanguageDetector).
     private val languageDetector: LanguageDetector = MlKitLanguageDetector()
 
-    private val imageDetailsFactory: ImageDetailsFactory = { image, source ->
-        makeImageDetailsModel(
-            modelImage = image,
-            remote = remotes.imageDetails,
-            cachedDetails = imageDetailsLoader.cached(image.cid),
-            openSource = source,
-            // The star reads/writes the shared favorites reducer through iOS's `isFavorite(_:)`
-            // bimap store (cid membership + a toggle lifted to add/remove). Recreating the store per
-            // call is harmless — it holds no state of its own.
-            isFavorite = { modelImage -> favoritesModel.isFavorite(modelImage).current },
-            setFavorite = { modelImage, fav -> favoritesModel.isFavorite(modelImage)(fav) },
-            showOnMap = { appModel(AppAction.ShowOnMap(it)) },
-            canOpenUrl = canOpenUrl,
-            urlOpener = urlOpener,
-            saveImage = imageExport::save,
-            shareImage = imageExport::share,
-            makeComparison = comparisonFactory,
-            loadPixels = imageExport::pixels,
-            // Read on every tap, like iOS's `Variable`: a model picked or deleted meanwhile counts.
-            colorizationModel = {
-                settings.value.colorizationModel?.let(colorizationModelStore::localModel)
-            },
-            colorizationMark = { width, height ->
-                drawColorizationMark(ResourcesCompat.getFont(appContext, SansFont), width, height)
-            },
-            makeColorizationPicker = { colorize -> makeColorizationPicker(colorize) },
-            translate = remotes.translate,
-            detectLanguage = languageDetector,
-            haptics = haptics,
-            // iOS reads `Bundle.main.preferredLocalizations.first` — the localization the *bundle*
-            // picked, already matched against the ones it ships. `Locale.getDefault().language` is
-            // not that: on a Japanese phone it answers "ja" while every string on screen is the
-            // English fallback, so a Japanese description would look "already translated". The
-            // string below is the language code of whichever `values-*` folder Android actually
-            // resolved — the same question iOS asks, answered by the same resource machinery.
-            // Read per screen, so a change in the system's per-app language picker takes hold on
-            // the next one (the graph outlives the activity that recreation rebuilds).
-            appLanguage = appContext.getString(R.string.app_language),
-            extractModelImage = ::extractModelImage,
-            scope = scope,
-        )
+    val navigator = Navigator(close = { it.close() })
+    private val pushScreen: (Screen) -> Unit = { navigator.push(it) }
+    private val openedScreens = Variable { navigator.screens }
+
+    private fun makeImageDetailsScreen(
+        image: ModelImage,
+        source: TransitionSource,
+    ): Screen {
+        val screenId = UUID.randomUUID()
+        val model =
+            makeImageDetailsModel(
+                modelImage = image,
+                remote = remotes.imageDetails,
+                cachedDetails = imageDetailsLoader.cached(image.cid),
+                source = source,
+                // The star reads/writes the shared favorites reducer through iOS's `isFavorite(_:)`
+                // bimap store (cid membership + a toggle lifted to add/remove). Recreating the store per
+                // call is harmless — it holds no state of its own.
+                isFavorite = { modelImage -> favoritesModel.isFavorite(modelImage).current },
+                setFavorite = { modelImage, fav -> favoritesModel.isFavorite(modelImage)(fav) },
+                showOnMap = { appModel(AppAction.ShowOnMap(it)) },
+                canOpenUrl = canOpenUrl,
+                urlOpener = urlOpener,
+                saveImage = imageExport::save,
+                shareImage = imageExport::share,
+                makeComparison = comparisonFactory,
+                loadPixels = imageExport::pixels,
+                // Read on every tap, like iOS's `Variable`: a model picked or deleted meanwhile counts.
+                colorizationModel = {
+                    settings.value.colorizationModel?.let(colorizationModelStore::localModel)
+                },
+                colorizationMark = { width, height ->
+                    drawColorizationMark(
+                        ResourcesCompat.getFont(appContext, SansFont),
+                        width,
+                        height,
+                    )
+                },
+                makeColorizationPicker = { colorize -> makeColorizationPicker(colorize) },
+                translate = remotes.translate,
+                detectLanguage = languageDetector,
+                haptics = haptics,
+                // iOS reads `Bundle.main.preferredLocalizations.first` — the localization the *bundle*
+                // picked, already matched against the ones it ships. `Locale.getDefault().language` is
+                // not that: on a Japanese phone it answers "ja" while every string on screen is the
+                // English fallback, so a Japanese description would look "already translated". The
+                // string below is the language code of whichever `values-*` folder Android actually
+                // resolved — the same question iOS asks, answered by the same resource machinery.
+                // Read per screen, so a change in the system's per-app language picker takes hold on
+                // the next one (the graph outlives the activity that recreation rebuilds).
+                appLanguage = appContext.getString(R.string.app_language),
+                extractModelImage = ::extractModelImage,
+                pushScreen = pushScreen,
+                imageDetailsFactory = ::makeImageDetailsScreen,
+                isLastScreen = openedScreens.map { it.lastOrNull()?.id == screenId },
+                scope = scope,
+            )
+        return Screen(Screen.Value.Image(model), id = screenId)
     }
 
     // Places is initialised on the first search, not at startup: the SDK is only ever needed by that
@@ -484,13 +505,35 @@ class AppGraph(
         )
     }
 
+    val regionImageList: ImageListModel =
+        makeImageListModel(
+            title = R.string.on_the_map,
+            kind = ImageListKind.REGION,
+            source = TransitionSource.ImageList.ViewAsListButton,
+            images = mapModel.state.value.currentRegionImages,
+            listUpdates =
+                mapModel.state
+                    .map { it.currentRegionImages }
+                    .distinctUntilChanged()
+                    .drop(1),
+            imageDetailsFactory = ::makeImageDetailsScreen,
+            sorting = imageSorting,
+            pushScreen = pushScreen,
+            isLastScreen = openedScreens.map { it.isEmpty() },
+            scope = scope,
+        )
+
     val favoritesList: ImageListModel =
         makeImageListModel(
             title = R.string.list_favorites,
+            kind = ImageListKind.FAVORITES,
+            source = null,
             images = favoritesModel.state.value.reversed(),
             listUpdates = favoritesModel.state.drop(1).map { it.reversed() },
-            imageDetailsFactory = imageDetailsFactory,
+            imageDetailsFactory = ::makeImageDetailsScreen,
             sorting = null,
+            pushScreen = pushScreen,
+            isLastScreen = openedScreens.map { it.isEmpty() },
             scope = scope,
         )
 
@@ -503,6 +546,8 @@ class AppGraph(
             haptics = haptics,
             scope = scope,
             makeColorizationPicker = { makeColorizationPicker(null) },
+            pushScreen = pushScreen,
+            isLastScreen = openedScreens.map { it.isEmpty() },
         )
     }
 
@@ -529,7 +574,7 @@ class AppGraph(
 
     val appModel: AppModel =
         makeAppModel(
-            imageDetailsFactory = imageDetailsFactory,
+            imageDetailsFactory = ::makeImageDetailsScreen,
             searchModelFactory = searchModelFactory,
             settingsModelFactory = settingsModelFactory,
             onboardingModel = onboardingModel,
@@ -537,6 +582,9 @@ class AppGraph(
             focusCamera = { focusRequestsMutable.tryEmit(it) },
             requestReview = { reviewPrompter.request() },
             initialGradientScheme = settings.value.gradientScheme,
+            pushScreen = pushScreen,
+            popToRoot = { navigator.popToRoot() },
+            openedScreens = openedScreens,
             scope = scope,
         )
 
@@ -584,6 +632,7 @@ class AppGraph(
         // and then gets the same value once more from the observer. Both are the empty state, and
         // `newLocationState` no-ops on a fix-less update, so the duplicate is harmless either way.
         locationModel.onStateUpdate { mapModel(MapAction.External.NewLocationState(it)) }
+        navigator.addListener { appModel(AppAction.Navigation.StackChanged(it)) }
     }
 }
 

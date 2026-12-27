@@ -48,26 +48,22 @@ import com.chizberg.rewind.R
 import com.chizberg.rewind.domain.GradientScheme
 import com.chizberg.rewind.domain.ImageSorting
 import com.chizberg.rewind.domain.ModelImage
-import com.chizberg.rewind.features.details.ui.ImageDetailsView
 import com.chizberg.rewind.features.imagelist.ImageListAction
 import com.chizberg.rewind.features.imagelist.ImageListModel
 import com.chizberg.rewind.features.imagelist.ImageListState
 import com.chizberg.rewind.features.map.SHEET_NORMAL_HEIGHT
 import com.chizberg.rewind.ui.LocalTabBarInset
-import com.chizberg.rewind.ui.Overlay
 import kotlinx.coroutines.flow.drop
 
 /**
  * The image-grid screen. Port of iOS `ImageList`. Renders one [ImageListModel]:
  * a large collapsing title, an optional sort menu (hidden when `sorting == null`, i.e. Favorites),
- * the staggered grid of vertical cards, and — as a nested layer — the details screen a cell tap opens
- * (its own overlay, so back closes it before the list; iOS `ImageListModel.imageDetails`). An empty
- * list shows a random placeholder.
+ * and the staggered grid of vertical cards. An empty list shows a random placeholder.
  *
- * Divergences from the iOS view: no shared-element zoom transition (details open through the plain
- * [Overlay], as everywhere in this port); the iOS Android-idiomatic long-press-to-unfavorite
- * with an undo snackbar (a design-phase proposal) is deliberately NOT here — it would add a
- * non-iOS `restore` action to `FavoritesModel`; the star in details remains the removal path.
+ * Divergences from the iOS view: no shared-element zoom transition; the iOS Android-idiomatic
+ * long-press-to-unfavorite with an undo snackbar (a design-phase proposal) is deliberately NOT
+ * here — it would add a non-iOS `restore` action to `FavoritesModel`; the star in details remains
+ * the removal path.
  */
 @Composable
 fun ImageListView(
@@ -80,10 +76,6 @@ fun ImageListView(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
 
-    // Just the list surface plus a declaration of the details layer it opens. The list is itself an
-    // overlay layer (the map recedes behind it), and when a cell opens its details this whole surface
-    // recedes behind them in turn — all handled by [OverlayHost], so there is nothing to wire here
-    // beyond declaring the child [Overlay]. LIFO back still closes details before the list.
     ListScaffold(
         state = state,
         scheme = scheme,
@@ -93,18 +85,6 @@ fun ImageListView(
         onSelectSorting = { model(ImageListAction.SetSorting(it)) },
         modifier = modifier,
     )
-
-    Overlay(
-        target = state.imageDetails,
-        onBack = { model(ImageListAction.DismissImage) },
-    ) { details ->
-        ImageDetailsView(
-            model = details,
-            scheme = scheme,
-            maxRange = maxRange,
-            onDismiss = { model(ImageListAction.DismissImage) },
-        )
-    }
 }
 
 /** The list surface itself: collapsing title, optional sort menu, and the adaptive grid (or the

@@ -62,8 +62,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.chizberg.rewind.R
-import com.chizberg.rewind.features.details.ui.ImageDetailsView
 import com.chizberg.rewind.features.imagelist.ImageListAction
+import com.chizberg.rewind.features.imagelist.ImageListKind
 import com.chizberg.rewind.features.imagelist.ui.ImageListView
 import com.chizberg.rewind.features.map.AnnotationValue
 import com.chizberg.rewind.features.map.LocationAction
@@ -74,20 +74,21 @@ import com.chizberg.rewind.features.onboarding.ui.OnboardingView
 import com.chizberg.rewind.features.search.ui.SearchView
 import com.chizberg.rewind.features.settings.ui.SettingsView
 import com.chizberg.rewind.ui.FloatingSurface
+import com.chizberg.rewind.ui.HideStatusBar
 import com.chizberg.rewind.ui.LocalTabBarInset
+import com.chizberg.rewind.ui.NavigatorLayers
 import com.chizberg.rewind.ui.Overlay
+import com.chizberg.rewind.ui.OverlayBand
 import com.chizberg.rewind.ui.OverlayHost
 import com.chizberg.rewind.ui.isCompactHeight
 import com.chizberg.rewind.ui.verticalHingeStart
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-/** iOS `RootView.TransitionSource.thumbnail`: opening details from a sheet card or a pin. */
-private const val THUMBNAIL_SOURCE = "thumbnail"
-
 /**
- * The app's root. Port of iOS `RootView`: the map with its controls, plus state-managed overlays on
- * top (image details, the image list, the place search, the first-run onboarding, alerts). The
+ * The app's root. Port of iOS `RootView`: the map with its controls, the [Navigator]'s screen stack
+ * on top (image details, image lists, the viewer, comparison, the colorization picker), then the
+ * place search, the first-run onboarding and alerts. The
  * [AppGraph] is held by [RewindViewModel], so it — and all the loaded map state — survives
  * activity recreation (rotation, or a recreate while the process lives) instead of being rebuilt.
  * The camera restores separately from saved instance state (maps-compose's
@@ -148,12 +149,14 @@ fun RootView(modifier: Modifier = Modifier) {
     // plays it (see AndroidHaptics).
     HapticsHost(graph.haptics)
 
+    HideStatusBar(appState.navigationPath.lastOrNull()?.statusBarHidden() ?: false)
+
     CompositionLocalProvider(LocalRewindImageLoader provides graph.imageLoader) {
         // The map is the permanent base of the overlay stack: always composed (never a navigation
         // destination, so its MapView is never torn down), receded behind whatever opens over it.
         // Every overlay is declared through [OverlayHost]/[Overlay], so the receding of the layer
-        // below (map behind list/details, list behind its own details) and the back gesture are the
-        // host's job — there is no per-overlay background slot left to forget.
+        // below (the map behind the first screen, each screen behind the next) and the back gesture
+        // are the host's job — there is no per-overlay background slot left to forget.
         OverlayHost(
             modifier = modifier,
             base = {
@@ -188,9 +191,7 @@ fun RootView(modifier: Modifier = Modifier) {
                                 sorting = sorting,
                                 onSortingChange = { graph.imageSorting.value = it },
                                 onImageClick = {
-                                    graph.appModel(
-                                        AppAction.ImageDetails.Present(it, THUMBNAIL_SOURCE),
-                                    )
+                                    graph.regionImageList(ImageListAction.PresentImage(it))
                                 },
                                 onAnnotationClick = { annotation ->
                                     presentAnnotation(annotation) { graph.appModel(it) }
@@ -199,6 +200,8 @@ fun RootView(modifier: Modifier = Modifier) {
                                     graph.appModel(
                                         AppAction.ImageList.Present(
                                             cluster.images,
+                                            ImageListKind.CLUSTER,
+                                            TransitionSource.ImageList.LocalCluster(cluster.id),
                                             R.string.cluster,
                                         ),
                                     )
@@ -206,7 +209,12 @@ fun RootView(modifier: Modifier = Modifier) {
                                 onSearchClick = { graph.appModel(AppAction.Search.Present) },
                                 onShowList = {
                                     graph.appModel(
-                                        AppAction.ImageList.Present(it, R.string.on_the_map),
+                                        AppAction.ImageList.Present(
+                                            it,
+                                            ImageListKind.REGION_FULLSCREEN_SNAPSHOT,
+                                            null,
+                                            R.string.on_the_map,
+                                        ),
                                     )
                                 },
                                 // Port of iOS's `.task { if appStore.onboardingStore == nil { … } }`: while
@@ -232,11 +240,8 @@ fun RootView(modifier: Modifier = Modifier) {
                                             maxRange = maxRange,
                                             onDismiss = null,
                                             onImageClick = {
-                                                graph.appModel(
-                                                    AppAction.ImageDetails.Present(
-                                                        it,
-                                                        THUMBNAIL_SOURCE,
-                                                    ),
+                                                graph.favoritesList(
+                                                    ImageListAction.PresentImage(it),
                                                 )
                                             },
                                         )
@@ -251,39 +256,20 @@ fun RootView(modifier: Modifier = Modifier) {
                 }
             },
             overlays = {
-                // Pin-opened details and the list are mutually-exclusive layers over the map; each
-                // recedes the map automatically. Details opened from inside the list stack one higher
-                // still (declared inside [ImageListView]).
-                Overlay(
-                    target = appState.previewedImage,
-                    onBack = { graph.appModel(AppAction.ImageDetails.Dismiss) },
-                ) { details ->
-                    ImageDetailsView(
-                        model = details,
+                NavigatorLayers(graph.navigator) { screen, onBack ->
+                    screen.View(
                         scheme = appState.gradientScheme,
                         maxRange = maxRange,
-                        onDismiss = { graph.appModel(AppAction.ImageDetails.Dismiss) },
+                        onBack = onBack,
                     )
                 }
 
-                Overlay(
-                    target = appState.previewedList,
-                    onBack = { graph.appModel(AppAction.ImageList.Dismiss) },
-                ) { listModel ->
-                    ImageListView(
-                        model = listModel,
-                        scheme = appState.gradientScheme,
-                        maxRange = maxRange,
-                        onDismiss = { graph.appModel(AppAction.ImageList.Dismiss) },
-                        onImageClick = { listModel(ImageListAction.PresentImage(it)) },
-                    )
-                }
-
-                // The place search is a peer of those two (iOS presents it as a sheet over the map;
-                // here it is one more layer in the same stack, so back closes it the same way).
+                // iOS presents the place search as a sheet over the map and its screens; here it is a
+                // layer in the sheet band, so it sits above every screen and back closes it first.
                 Overlay(
                     target = appState.searchModel,
                     onBack = { graph.appModel(AppAction.Search.Dismiss) },
+                    band = OverlayBand.Sheet,
                 ) { searchModel ->
                     SearchView(
                         model = searchModel,
@@ -291,7 +277,7 @@ fun RootView(modifier: Modifier = Modifier) {
                     )
                 }
 
-                // Declared last, so it is the topmost layer on a first launch. Like iOS's
+                // The cover band keeps it the topmost layer on a first launch. Like iOS's
                 // `.fullScreenCover`, it cannot be backed out of — the only way on is the final
                 // button, because a wizard the user skipped by reflex is a wizard they never saw.
                 // A null `onBack` (rather than an empty one) takes the layer out of the gesture
@@ -300,6 +286,7 @@ fun RootView(modifier: Modifier = Modifier) {
                 Overlay(
                     target = appState.onboardingModel,
                     onBack = null,
+                    band = OverlayBand.Cover,
                 ) { onboardingModel ->
                     OnboardingView(
                         model = onboardingModel,
@@ -331,7 +318,9 @@ private fun presentAnnotation(
             is AnnotationValue.Cluster -> annotation.value.preview
             is AnnotationValue.LocalCluster -> null
         }
-    image?.let { dispatch(AppAction.ImageDetails.Present(it, THUMBNAIL_SOURCE)) }
+    image?.let {
+        dispatch(AppAction.ImageDetails.Present(it, TransitionSource.Image.Annotation(it.cid)))
+    }
 }
 
 @get:StringRes
