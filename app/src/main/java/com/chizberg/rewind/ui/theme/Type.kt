@@ -45,7 +45,7 @@ val Typography =
             headlineLarge = headlineLarge.sans(),
             headlineMedium = headlineMedium.sans(),
             headlineSmall = headlineSmall.sans(),
-            titleLarge = titleLarge.sans(),
+            titleLarge = titleLarge.sans().copy(fontWeight = FontWeight.SemiBold),
             titleMedium = titleMedium.sans(),
             titleSmall = titleSmall.sans(),
             bodyLarge = bodyLarge.sans(),
