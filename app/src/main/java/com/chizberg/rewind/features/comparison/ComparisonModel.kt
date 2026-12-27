@@ -1,6 +1,7 @@
 package com.chizberg.rewind.features.comparison
 
 import com.chizberg.rewind.app.AlertParams
+import com.chizberg.rewind.app.TransitionSource
 import com.chizberg.rewind.app.errorAlert
 import com.chizberg.rewind.app.infoAlert
 import com.chizberg.rewind.colorization.image.ArgbImage
@@ -53,8 +54,8 @@ class ComparisonViewDeps(
     /**
      * Releases everything this presentation owns — the camera events subscription and any effect
      * still in flight. iOS needs no such call: its model and session are released with the
-     * dismissed screen. Ours hang off a scope, and a screen that is closed
-     * has to hand it back (see the details reducer's `comparison(.dismiss)`).
+     * dismissed screen. Ours hang off a scope, so the `Navigator` calls this through
+     * `Screen.close()` once the comparison screen has left the stack.
      */
     fun close() {
         onClose()
@@ -119,6 +120,7 @@ data class ComparisonState(
     val savesCount: Int = 0,
     val currentLens: Lens? = null,
     val availableLens: List<Lens> = emptyList(),
+    val source: TransitionSource? = null,
 ) {
     enum class Style { SideBySide, CardOnCard }
 
@@ -256,6 +258,7 @@ fun makeComparisonModel(
     saveImage: CaptureSaver,
     shareImage: CaptureSharer,
     haptics: Haptics = Haptics.None,
+    source: TransitionSource?,
     scope: CoroutineScope,
 ): ComparisonModel =
     Reducer<ComparisonState, ComparisonAction>(
@@ -264,6 +267,7 @@ fun makeComparisonModel(
                 oldImage = oldImage,
                 oldColorized = oldColorized,
                 captureMode = captureMode,
+                source = source,
             ),
         scope = scope,
     ) { state, action, effect, asyncEffect ->

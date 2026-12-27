@@ -1,6 +1,9 @@
 package com.chizberg.rewind.features.details
 
 import com.chizberg.rewind.app.AlertParams
+import com.chizberg.rewind.app.ImageDetailsFactory
+import com.chizberg.rewind.app.Screen
+import com.chizberg.rewind.app.TransitionSource
 import com.chizberg.rewind.app.errorAlert
 import com.chizberg.rewind.colorization.ColorizationCheck
 import com.chizberg.rewind.colorization.ColorizationModel
@@ -11,6 +14,7 @@ import com.chizberg.rewind.colorization.isMonochrome
 import com.chizberg.rewind.colorization.splitWatermark
 import com.chizberg.rewind.core.redux.AsyncEffect
 import com.chizberg.rewind.core.redux.Reducer
+import com.chizberg.rewind.core.redux.Variable
 import com.chizberg.rewind.core.util.Haptics
 import com.chizberg.rewind.domain.Coordinate
 import com.chizberg.rewind.domain.ModelImage
@@ -18,6 +22,7 @@ import com.chizberg.rewind.domain.ModelImageDetails
 import com.chizberg.rewind.features.colorization.ColorizationPickerModel
 import com.chizberg.rewind.features.comparison.ComparisonState
 import com.chizberg.rewind.features.comparison.ComparisonViewDeps
+import com.chizberg.rewind.features.details.fullscreen.makeFullscreenPreviewStore
 import com.chizberg.rewind.network.Remote
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +56,7 @@ typealias ImageSharer = suspend (ShareContent) -> Unit
  * this JVM-only reducer.
  */
 typealias ComparisonFactory =
-    (ModelImage, ComparisonState.CaptureMode, ArgbImage?) -> ComparisonViewDeps
+    (ModelImage, ComparisonState.CaptureMode, ArgbImage?, TransitionSource?) -> ComparisonViewDeps
 
 /**
  * The photo's own pixels, full size, for colorization. iOS has them as the `UIImage` its loader
@@ -159,7 +164,7 @@ typealias ImageDetailsModel = Reducer<ImageDetailsState, ImageDetailsAction>
  */
 data class ImageDetailsState(
     val image: ModelImage,
-    val openSource: String,
+    val source: TransitionSource,
     val isFavorite: Boolean,
     val toolbarButtons: List<ImageDetailsAction.Button>,
     val actionButtons: List<ImageDetailsAction.Button>,
@@ -177,10 +182,6 @@ data class ImageDetailsState(
     val loadingAnotherImage: Boolean = false,
     val mapOptionsPresented: Boolean = false,
     val rainbowPlayed: Boolean = false,
-    val fullscreenPresented: Boolean = false,
-    val anotherImageModel: ImageDetailsModel? = null,
-    /** iOS `comparisonDeps`: the comparison screen while it is up (M14). */
-    val comparison: ComparisonViewDeps? = null,
     val alert: AlertParams? = null,
     /** Port of iOS `translationState`. Starts at iOS's `.notAvailable` and is settled once the
      * details land and their description has been run past the language detector. */
@@ -238,8 +239,8 @@ sealed interface ImageDetailsAction {
 
     /**
      * The screen went away for good. iOS ties the colorization run to the model's lifetime
-     * (`tetheredEffects`); ours outlives the screen on the shared scope, so the view says when it
-     * is gone, and the run is cancelled.
+     * (`tetheredEffects`); ours outlives the screen on the shared scope, so the `Navigator` sends
+     * this through `Screen.close()` once the screen has left the stack, and the run is cancelled.
      */
     data object Closed : ImageDetailsAction
 
@@ -274,32 +275,17 @@ sealed interface ImageDetailsAction {
         val app: MapApp,
     ) : ImageDetailsAction
 
-    sealed interface FullscreenPreview : ImageDetailsAction {
-        data object Present : FullscreenPreview
-
-        data object Dismiss : FullscreenPreview
-
-        /** The save button of the viewer's own chrome (iOS `ZoomableImageScreen.saveImage`). */
-        data object SaveImage : FullscreenPreview
-    }
+    data object FullscreenPreview : ImageDetailsAction
 
     /** iOS `ImageComparison`: the then/now screen, opened in one of its two fixed modes. */
-    sealed interface Comparison : ImageDetailsAction {
-        data class Present(
-            val mode: ComparisonState.CaptureMode,
-        ) : Comparison
+    data class Comparison(
+        val mode: ComparisonState.CaptureMode,
+    ) : ImageDetailsAction
 
-        data object Dismiss : Comparison
-    }
-
-    sealed interface AnotherImage : ImageDetailsAction {
-        data class Present(
-            val details: ModelImageDetails,
-            val source: String,
-        ) : AnotherImage
-
-        data object Dismiss : AnotherImage
-    }
+    data class AnotherImage(
+        val details: ModelImageDetails,
+        val source: TransitionSource,
+    ) : ImageDetailsAction
 
     sealed interface Alert : ImageDetailsAction {
         data class Present(
@@ -318,7 +304,6 @@ sealed interface ImageDetailsAction {
     data object ShowTranslationOriginal : ImageDetailsAction
 
     sealed interface Internal : ImageDetailsAction {
-        /** Both save entry points (the action tile and the viewer's chrome) funnel through here. */
         data object SaveImage : Internal
 
         data class ImageSaved(
@@ -384,9 +369,6 @@ private const val MIN_LANGUAGE_CONFIDENCE = 0.9f
 /** The fallback target language, for callers that don't name one (reducer tests). */
 private const val DEFAULT_APP_LANGUAGE = "en"
 
-/** iOS `ImageDetailsView.TransitionSource.descriptionLink`; also the nested screen's open source. */
-const val DESCRIPTION_LINK_SOURCE = "descriptionLink"
-
 /**
  * Builds an image-details reducer. Port of iOS `makeImageDetailsModel`.
  *
@@ -395,9 +377,8 @@ const val DESCRIPTION_LINK_SOURCE = "descriptionLink"
  * nested screen re-queries for its own image; [setFavorite] persists a toggle. The real
  * `FavoritesModel` supplies both in M10; for now they can be stubbed.
  *
- * Recursion: a description link to a pastvu photo loads that photo and presents it as a nested
- * details screen ([ImageDetailsState.anotherImageModel]) built with the same dependencies. The
- * nested [remote] short-circuits the just-loaded details so the child's own load doesn't refetch.
+ * A description link to a pastvu photo loads that photo and pushes it as another details screen
+ * built by [imageDetailsFactory].
  *
  * Translation takes three of those dependencies: [detectLanguage] decides whether the button is
  * offered at all, [translate] fetches the title and the description, and [appLanguage] is both the
@@ -413,7 +394,7 @@ fun makeImageDetailsModel(
     // the photo a description link has just loaded) land in the very first state, so the screen
     // renders complete in its first frame and presenting it asks for nothing again.
     cachedDetails: ModelImageDetails? = null,
-    openSource: String,
+    source: TransitionSource,
     isFavorite: (ModelImage) -> Boolean,
     setFavorite: (ModelImage, Boolean) -> Unit,
     showOnMap: (Coordinate) -> Unit,
@@ -424,7 +405,9 @@ fun makeImageDetailsModel(
     // The two comparison dependencies default to "there is no camera here", so a caller that never
     // opens the screen (a reducer test) does not have to fabricate one. The graph always passes
     // both.
-    makeComparison: ComparisonFactory = { _, _, _ -> error("No comparison factory was injected") },
+    makeComparison: ComparisonFactory = { _, _, _, _ ->
+        error("No comparison factory was injected")
+    },
     translate: Remote<TranslateParams, String>,
     // "Couldn't tell", the same as a description in an unrecognised language: a caller that never
     // shows the button (a reducer test) needs no ML Kit. The graph always passes the real one.
@@ -442,6 +425,9 @@ fun makeImageDetailsModel(
         error("No colorization picker factory was injected")
     },
     extractModelImage: (ModelImageDetails) -> ModelImage,
+    pushScreen: (Screen) -> Unit,
+    imageDetailsFactory: ImageDetailsFactory,
+    isLastScreen: Variable<Boolean>,
     scope: CoroutineScope,
 ): ImageDetailsModel {
     // iOS `modelRef`: the picker's "Colorize" comes back into this reducer.
@@ -450,7 +436,7 @@ fun makeImageDetailsModel(
         initial =
             ImageDetailsState(
                 image = modelImage,
-                openSource = openSource,
+                source = source,
                 isFavorite = isFavorite(modelImage),
                 toolbarButtons =
                     listOf(
@@ -593,7 +579,9 @@ fun makeImageDetailsModel(
 
             is ImageDetailsAction.DescriptionLink -> {
                 val cid = pastvuPhotoCid(action.url)
-                if (cid == null) {
+                if (!isLastScreen.value) {
+                    state
+                } else if (cid == null) {
                     effect { urlOpener(action.url) }
                     state
                 } else {
@@ -602,9 +590,9 @@ fun makeImageDetailsModel(
                             try {
                                 val details = remote.load(cid)
                                 send(
-                                    ImageDetailsAction.AnotherImage.Present(
+                                    ImageDetailsAction.AnotherImage(
                                         details,
-                                        DESCRIPTION_LINK_SOURCE,
+                                        TransitionSource.Image.Link,
                                     ),
                                 )
                             } catch (e: CancellationException) {
@@ -637,7 +625,7 @@ fun makeImageDetailsModel(
                         asyncEffect(
                             AsyncEffect.anotherAction(
                                 action =
-                                    ImageDetailsAction.Comparison.Present(
+                                    ImageDetailsAction.Comparison(
                                         ComparisonState.CaptureMode.Camera,
                                     ),
                             ),
@@ -649,7 +637,7 @@ fun makeImageDetailsModel(
                         asyncEffect(
                             AsyncEffect.anotherAction(
                                 action =
-                                    ImageDetailsAction.Comparison.Present(
+                                    ImageDetailsAction.Comparison(
                                         ComparisonState.CaptureMode.StreetView,
                                     ),
                             ),
@@ -731,68 +719,52 @@ fun makeImageDetailsModel(
                 state.copy(mapOptionsPresented = action.visible)
 
             // iOS keeps the viewer shut while the model runs: the photo is about to change under it.
-            ImageDetailsAction.FullscreenPreview.Present ->
-                if (state.isColorizing) state else state.copy(fullscreenPresented = true)
-
-            ImageDetailsAction.FullscreenPreview.Dismiss -> state.copy(fullscreenPresented = false)
-
-            ImageDetailsAction.FullscreenPreview.SaveImage -> {
-                asyncEffect(
-                    AsyncEffect.anotherAction(action = ImageDetailsAction.Internal.SaveImage),
-                )
+            ImageDetailsAction.FullscreenPreview -> {
+                if (isLastScreen.value && !state.isColorizing) {
+                    val image = state.image
+                    val colorized = state.colorizedImage
+                    val showing = state.displayedVersion
+                    val store =
+                        makeFullscreenPreviewStore(
+                            image = image,
+                            colorized = colorized,
+                            savesCount = state.imageSaveCount,
+                            saveImage = {
+                                saveImage(image, colorized)
+                                modelRef?.invoke(ImageDetailsAction.Internal.ImageSaved(showing))
+                            },
+                            source = TransitionSource.FullscreenPreview,
+                            scope = scope,
+                        )
+                    effect { pushScreen(Screen(Screen.Value.FullscreenPreview(store))) }
+                }
                 state
             }
 
-            is ImageDetailsAction.Comparison.Present -> {
+            is ImageDetailsAction.Comparison -> {
                 // iOS gates on its decoded `uiImage` and does nothing (bar an error haptic) until
                 // the full-quality photo is in. Ours has no bitmap to gate on — Coil draws the old
                 // half from its path, showing the cached rendition until the big one lands — so
                 // the screen simply opens.
-                state.copy(
-                    comparison = makeComparison(modelImage, action.mode, state.colorizedImage),
-                )
-            }
-
-            ImageDetailsAction.Comparison.Dismiss -> {
-                val comparison = state.comparison
-                effect {
-                    // ARC does this on iOS: the dismissed screen takes its camera session with it
-                    // (see ComparisonViewDeps.close).
-                    comparison?.close()
+                if (isLastScreen.value) {
+                    val source =
+                        when (action.mode) {
+                            ComparisonState.CaptureMode.Camera -> TransitionSource.CompareCamera
+                            ComparisonState.CaptureMode.StreetView -> null
+                        }
+                    val deps = makeComparison(modelImage, action.mode, state.colorizedImage, source)
+                    effect { pushScreen(Screen(Screen.Value.Comparison(deps))) }
                 }
-                state.copy(comparison = null)
+                state
             }
 
-            is ImageDetailsAction.AnotherImage.Present -> {
-                val nested =
-                    makeImageDetailsModel(
-                        modelImage = extractModelImage(action.details),
-                        remote = remote,
-                        cachedDetails = action.details,
-                        openSource = action.source,
-                        isFavorite = isFavorite,
-                        setFavorite = setFavorite,
-                        showOnMap = showOnMap,
-                        canOpenUrl = canOpenUrl,
-                        urlOpener = urlOpener,
-                        saveImage = saveImage,
-                        shareImage = shareImage,
-                        makeComparison = makeComparison,
-                        translate = translate,
-                        detectLanguage = detectLanguage,
-                        appLanguage = appLanguage,
-                        haptics = haptics,
-                        loadPixels = loadPixels,
-                        colorizationModel = colorizationModel,
-                        colorizationMark = colorizationMark,
-                        makeColorizationPicker = makeColorizationPicker,
-                        extractModelImage = extractModelImage,
-                        scope = scope,
-                    )
-                state.copy(loadingAnotherImage = false, anotherImageModel = nested)
+            is ImageDetailsAction.AnotherImage -> {
+                if (isLastScreen.value) {
+                    val anotherModelImage = extractModelImage(action.details)
+                    effect { pushScreen(imageDetailsFactory(anotherModelImage, action.source)) }
+                }
+                state.copy(loadingAnotherImage = false)
             }
-
-            ImageDetailsAction.AnotherImage.Dismiss -> state.copy(anotherImageModel = null)
 
             is ImageDetailsAction.Alert.Present ->
                 action.params?.let { state.copy(alert = it) } ?: state

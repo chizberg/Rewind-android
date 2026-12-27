@@ -56,7 +56,6 @@ import com.chizberg.rewind.features.comparison.ComparisonAction
 import com.chizberg.rewind.features.comparison.ComparisonState
 import com.chizberg.rewind.features.comparison.ComparisonViewDeps
 import com.chizberg.rewind.features.comparison.year
-import com.chizberg.rewind.ui.HideStatusBar
 import com.chizberg.rewind.ui.SavedBanner
 import com.chizberg.rewind.ui.theme.RewindTheme
 import kotlinx.coroutines.flow.emptyFlow
@@ -129,8 +128,6 @@ fun ComparisonScreen(
     // The panorama the user has turned to face the scene outlives the activity a rotation rebuilds
     // (see PanoramaMemory). Hoisted to the screen so a retake comes back to it as well.
     val panoramaMemory = rememberSaveable(saver = PanoramaMemory.Saver) { PanoramaMemory() }
-
-    HideStatusBar()
 
     RewindTheme(darkTheme = true) {
         // A `Surface`, not a `Box` with a background: it is what puts `onSurface` into

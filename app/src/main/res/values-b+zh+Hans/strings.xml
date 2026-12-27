@@ -43,6 +43,12 @@
     <string name="settings">设置</string>
     <string name="map">地图</string>
     <string name="settings_open_cluster_previews">轻点大聚合点时打开预览</string>
+    <string name="settings_section_app_icon">App图标</string>
+    <string name="app_icon_default">默认</string>
+    <string name="app_icon_map">地图</string>
+    <string name="app_icon_pins">大头针</string>
+    <string name="app_icon_pins_map">大头针与地图</string>
+    <string name="app_icon_camera_roll">相机胶卷</string>
     <string name="settings_section_gradient_picker">渐变配色</string>
     <string name="settings_section_pastvu">PastVu</string>
     <string name="settings_view_pastvu_website">访问PastVu网站</string>

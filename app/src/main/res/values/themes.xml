@@ -16,5 +16,22 @@
              ours could remove. `always` hands us that strip; what must stay clear of it is handled
              by the safe-area insets, per view. -->
         <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    </style>
+
+    <style name="Theme.Rewind.RewindMap">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_rewind_map</item>
+    </style>
+
+    <style name="Theme.Rewind.PhotoPlenkaSimple">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_photo_plenka_simple</item>
+    </style>
+
+    <style name="Theme.Rewind.PhotoPlenka">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_photo_plenka</item>
+    </style>
+
+    <style name="Theme.Rewind.CameraRoll">
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_camera_roll</item>
     </style>
 </resources>

@@ -43,6 +43,12 @@
     <string name="settings">Налаштування</string>
     <string name="map">Карта</string>
     <string name="settings_open_cluster_previews">Відкривати превʼю великих кластерів дотиком</string>
+    <string name="settings_section_app_icon">Іконка програми</string>
+    <string name="app_icon_default">За\u00A0замовчуванням</string>
+    <string name="app_icon_map">Карта</string>
+    <string name="app_icon_pins">Мітки</string>
+    <string name="app_icon_pins_map">Мітки на\u00A0карті</string>
+    <string name="app_icon_camera_roll">Фотоплівка</string>
     <string name="settings_section_gradient_picker">Вибір градієнта</string>
     <string name="settings_section_pastvu">PastVu</string>
     <string name="settings_view_pastvu_website">Відкрити сайт PastVu</string>

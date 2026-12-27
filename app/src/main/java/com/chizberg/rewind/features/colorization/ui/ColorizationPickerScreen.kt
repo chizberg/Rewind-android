@@ -72,6 +72,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chizberg.rewind.R
 import com.chizberg.rewind.app.RewindAlert
@@ -82,6 +83,7 @@ import com.chizberg.rewind.features.colorization.ColorizationPickerAction
 import com.chizberg.rewind.features.colorization.ColorizationPickerModel
 import com.chizberg.rewind.ui.rainbowColors
 import kotlinx.coroutines.launch
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -187,15 +189,11 @@ private fun Pitch(modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
             )
-            Text(
+            SmallCapsText(
                 text = stringResource(R.string.colorization_feature_promo),
                 style =
-                    MaterialTheme.typography.labelMedium.merge(
-                        TextStyle(
-                            brush = Brush.horizontalGradient(rainbowColors(exposure = -0.5f)),
-                            fontWeight = FontWeight.Bold,
-                            fontFeatureSettings = "smcp",
-                        ),
+                    MaterialTheme.typography.labelMedium.copy(
+                        brush = Brush.horizontalGradient(rainbowColors(exposure = -0.5f)),
                     ),
             )
             Text(
@@ -366,17 +364,14 @@ private fun ModelRow(
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
             )
-            Text(
+            SmallCapsText(
                 text =
                     listOfNotNull(
                         id.modelName,
                         size?.let { Formatter.formatShortFileSize(context, it) },
                     ).joinToString(" | "),
                 modifier = Modifier.alpha(SECONDARY_ALPHA),
-                style =
-                    MaterialTheme.typography.labelSmall.merge(
-                        TextStyle(fontWeight = FontWeight.Bold, fontFeatureSettings = "smcp"),
-                    ),
+                style = MaterialTheme.typography.labelSmall,
             )
             Text(
                 text = stringResource(id.description),
@@ -597,3 +592,25 @@ private val StopSquare = 9.dp
 private val StopCorner = 2.dp
 private val DividerHandleWidth = 10.dp
 private val DividerHandleHeight = 50.dp
+
+@Composable
+private fun SmallCapsText(
+    text: String,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text.uppercase(Locale.getDefault()),
+        modifier = modifier.semantics { contentDescription = text },
+        style = style.smallCaps(),
+    )
+}
+
+private fun TextStyle.smallCaps() =
+    copy(
+        fontWeight = FontWeight.Bold,
+        fontSize = fontSize * SMALL_CAPS_SCALE,
+        letterSpacing = 0.06.em,
+    )
+
+private const val SMALL_CAPS_SCALE = 0.82f

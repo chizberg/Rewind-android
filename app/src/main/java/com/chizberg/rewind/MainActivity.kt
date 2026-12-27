@@ -1,5 +1,6 @@
 package com.chizberg.rewind
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import com.chizberg.rewind.app.RootView
+import com.chizberg.rewind.app.makeAppIconProperty
+import com.chizberg.rewind.features.settings.AppIcon
 import com.chizberg.rewind.ui.theme.RewindTheme
 
 class MainActivity : ComponentActivity() {
@@ -37,6 +40,21 @@ class MainActivity : ComponentActivity() {
                 // Edge-to-edge from day one: the map draws under the system bars.
                 RootView(modifier = Modifier.fillMaxSize())
             }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            splashScreen.setSplashScreenTheme(
+                when (makeAppIconProperty(this).value) {
+                    AppIcon.RewindSimple -> R.style.Theme_Rewind
+                    AppIcon.RewindMap -> R.style.Theme_Rewind_RewindMap
+                    AppIcon.PhotoPlenkaSimple -> R.style.Theme_Rewind_PhotoPlenkaSimple
+                    AppIcon.PhotoPlenka -> R.style.Theme_Rewind_PhotoPlenka
+                    AppIcon.CameraRoll -> R.style.Theme_Rewind_CameraRoll
+                },
+            )
         }
     }
 }

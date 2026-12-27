@@ -16,6 +16,7 @@ import com.chizberg.rewind.ui.toArgbImage
 import kotlin.math.pow
 
 fun drawColorizationMark(
+    typeface: Typeface?,
     width: Int,
     height: Int,
 ): ArgbImage {
@@ -30,7 +31,8 @@ fun drawColorizationMark(
 
     val paint =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.create(Typeface.DEFAULT, SEMIBOLD, false)
+            this.typeface = typeface
+            fontVariationSettings = "'wght' $SEMIBOLD"
             textSize = h * GLYPH_RATIO
             color = Color.WHITE
         }

@@ -74,6 +74,7 @@ import com.chizberg.rewind.R
 import com.chizberg.rewind.domain.GradientScheme
 import com.chizberg.rewind.domain.ImageSorting
 import com.chizberg.rewind.domain.ModelImage
+import com.chizberg.rewind.features.imagelist.ui.CardRadius
 import com.chizberg.rewind.features.imagelist.ui.EmptyListPlaceholder
 import com.chizberg.rewind.features.imagelist.ui.SortMenu
 import com.chizberg.rewind.features.map.SHEET_MINIMIZED_HEIGHT
@@ -451,7 +452,7 @@ private const val MINIMIZED_SCALE = 0.9f
 private const val MINIMIZED_ALPHA = 0.5f
 private const val EPSILON = 0.001f
 private const val CORNER_MILLIS = 250
-private val SheetCorner = 28.dp
+private val SheetCorner = CardRadius + ListGridPadding
 private val SidePadding = 8.dp
 private val HandleTop = 4.5.dp
 private val HandleWidth = 32.dp

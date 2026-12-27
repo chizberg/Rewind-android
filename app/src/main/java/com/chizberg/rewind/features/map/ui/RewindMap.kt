@@ -76,6 +76,7 @@ import com.chizberg.rewind.features.map.ToolbarKind
 import com.chizberg.rewind.features.map.coordinate
 import com.chizberg.rewind.features.map.key
 import com.chizberg.rewind.ui.LocalTabBarInset
+import com.chizberg.rewind.ui.LocalTabBarSide
 import com.chizberg.rewind.ui.isCompactHeight
 import com.chizberg.rewind.ui.verticalHingeStart
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -172,9 +173,9 @@ fun RewindMap(
     val windowPx = LocalWindowInfo.current.containerSize
     val windowSize = with(localDensity) { windowPx.toSize().toDpSize() }
     val isCompactHeight = isCompactHeight()
-    val showsSidebar = !isCompactHeight && windowSize.width >= SidebarMinWidth
+    val showsSidebar = windowSize.width >= SidebarMinWidth
     LaunchedEffect(showsSidebar) { mapModel(MapAction.External.WindowSizeChanged(showsSidebar)) }
-    val menuEndPadding = if (isCompactHeight) SearchCapsuleInset + MenuGap else MenuPaddingH
+    val menuEndPadding = if (isCompactHeight) TopBarPadding else MenuPaddingH
     val density = localDensity.density
     val context = LocalContext.current
     // All icon rasterization and delivery machinery (Android-only, see AnnotationIconPipeline).
@@ -282,6 +283,16 @@ fun RewindMap(
             .asPaddingValues()
             .calculateStartPadding(LocalLayoutDirection.current)
     val showsColumn = showsSidebar || state.previewsLayout == PreviewsLayout.Sidebar
+    val tabBarSide = LocalTabBarSide.current
+    val menuBottomPadding =
+        if (isCompactHeight &&
+            showsColumn &&
+            tabBarSide.width >= MenuPanelWidth + menuEndPadding + MenuGap
+        ) {
+            tabBarSide.bottom
+        } else {
+            mapBottomPadding + MenuGap
+        }
     val gridState = rememberLazyStaggeredGridState()
     LaunchedEffect(gridState) {
         snapshotFlow {
@@ -472,7 +483,7 @@ fun RewindMap(
                         ).padding(
                             start = MenuPaddingH + mapStartPadding,
                             end = menuEndPadding,
-                            bottom = mapBottomPadding + MenuGap,
+                            bottom = menuBottomPadding,
                         ),
             )
         }

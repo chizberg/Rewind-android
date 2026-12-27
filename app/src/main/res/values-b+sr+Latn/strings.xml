@@ -43,6 +43,12 @@
     <string name="settings">Podešavanja</string>
     <string name="map">Mapa</string>
     <string name="settings_open_cluster_previews">Otvori velike preglede klastera dodirom</string>
+    <string name="settings_section_app_icon">Ikona aplikacije</string>
+    <string name="app_icon_default">Podrazumevano</string>
+    <string name="app_icon_map">Mapa</string>
+    <string name="app_icon_pins">Oznake</string>
+    <string name="app_icon_pins_map">Pinovi i mapa</string>
+    <string name="app_icon_camera_roll">Fotografije</string>
     <string name="settings_section_gradient_picker">Izbor gradijenta</string>
     <string name="settings_section_pastvu">PastVu</string>
     <string name="settings_view_pastvu_website">Otvori PastVu veb-sajt</string>

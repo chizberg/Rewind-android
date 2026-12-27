@@ -43,6 +43,12 @@
     <string name="settings">Instellingen</string>
     <string name="map">Kaart</string>
     <string name="settings_open_cluster_previews">Grote voorvertoning openen bij\u00A0tikken op\u00A0een cluster</string>
+    <string name="settings_section_app_icon">Appsymbool</string>
+    <string name="app_icon_default">Standaard</string>
+    <string name="app_icon_map">Kaart</string>
+    <string name="app_icon_pins">Spelden</string>
+    <string name="app_icon_pins_map">Spelden en kaart</string>
+    <string name="app_icon_camera_roll">Filmrol</string>
     <string name="settings_section_gradient_picker">Kleurverloop</string>
     <string name="settings_section_pastvu">PastVu</string>
     <string name="settings_view_pastvu_website">Bekijk de PastVu-website</string>

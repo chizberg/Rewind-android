@@ -2,7 +2,6 @@ package com.chizberg.rewind.features.map.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -75,6 +74,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import com.chizberg.rewind.R
 import com.chizberg.rewind.core.util.lerp
 import com.chizberg.rewind.core.util.lerpParameter
@@ -83,6 +84,8 @@ import com.chizberg.rewind.domain.ImageRequestFilters
 import com.chizberg.rewind.domain.MapType
 import com.chizberg.rewind.features.imagelist.ui.fadeBrush
 import com.chizberg.rewind.features.map.SidebarVisibility
+import com.chizberg.rewind.ui.FloatingSurface
+import com.chizberg.rewind.ui.floatingBorder
 import com.chizberg.rewind.ui.toComposeColor
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Brush as GradientBrush
@@ -104,32 +107,17 @@ fun FloatingMenu(
     ) {
         ControlsPanel {
             Row(Modifier.padding(PanelPadding)) {
-                Box {
-                    MenuButton(
-                        onClick = { onTimePickerVisibleChanged(true) },
-                        icon = Icons.Rounded.Schedule,
-                        description = stringResource(R.string.year_range),
-                        tint =
-                            if (filters.isRangeModified) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                    )
-                    DropdownMenu(
-                        expanded = isTimePickerVisible,
-                        onDismissRequest = { onTimePickerVisibleChanged(false) },
-                        shape = RoundedCornerShape(PanelCorner),
-                    ) {
-                        YearSelector(
-                            yearRange = filters.yearRange,
-                            maxRange = filters.imageKind.maxRange,
-                            scheme = scheme,
-                            onYearRangeChange = { onFiltersChanged(filters.copy(yearRange = it)) },
-                            modifier = Modifier.width(YearPopoverWidth).padding(SelectorPadding),
-                        )
-                    }
-                }
+                MenuButton(
+                    onClick = { onTimePickerVisibleChanged(true) },
+                    icon = Icons.Rounded.Schedule,
+                    description = stringResource(R.string.year_range),
+                    tint =
+                        if (filters.isRangeModified) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                )
                 MenuPicker(
                     icon = if (mapType.isHybrid) Icons.Rounded.Public else Icons.Outlined.Map,
                     description =
@@ -189,6 +177,30 @@ fun FloatingMenu(
                         ),
                     onSelect = { onFiltersChanged(filters.copy(imageKind = it)) },
                 )
+            }
+        }
+        if (isTimePickerVisible) {
+            Box {
+                Popup(
+                    alignment = Alignment.BottomEnd,
+                    offset =
+                        IntOffset(
+                            0,
+                            -with(LocalDensity.current) { YearPopoverGap.roundToPx() },
+                        ),
+                    onDismissRequest = { onTimePickerVisibleChanged(false) },
+                    properties = PopupProperties(focusable = true),
+                ) {
+                    ControlsPanel {
+                        YearSelector(
+                            yearRange = filters.yearRange,
+                            maxRange = filters.imageKind.maxRange,
+                            scheme = scheme,
+                            onYearRangeChange = { onFiltersChanged(filters.copy(yearRange = it)) },
+                            modifier = Modifier.width(YearPopoverWidth).padding(SelectorPadding),
+                        )
+                    }
+                }
             }
         }
     }
@@ -293,17 +305,7 @@ internal fun ControlsPanel(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(PanelCorner),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border =
-            BorderStroke(
-                Hairline,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = HAIRLINE_ALPHA),
-            ),
-        content = content,
-    )
+    FloatingSurface(RoundedCornerShape(PanelCorner), modifier, content)
 }
 
 private class PickerOption<T>(
@@ -587,11 +589,7 @@ private fun YearThumb(
             // No shadow of its own: there are none left in the chrome, and M3 wouldn't stack
             // elevation anyway (its own slider thumbs carry none either). Separation from the
             // gradient underneath is the hairline's job.
-            border =
-                BorderStroke(
-                    Hairline,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = HAIRLINE_ALPHA),
-                ),
+            border = floatingBorder(),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
@@ -629,13 +627,6 @@ private fun yearOf(
 
 private val PanelCorner = 28.dp
 
-// The one outline the chrome uses — panels and thumbs alike — instead of the canon's elevation
-// level 2 (see [ControlsPanel]); nothing here carries a shadow now, so nothing needs a second one
-// either. `outlineVariant` is already M3's quietest outline, and at full strength it still drew the
-// eye over a busy map, so it runs at half: enough to state an edge, not enough to be read as one
-// more thing on screen.
-private val Hairline = 1.dp
-private const val HAIRLINE_ALPHA = 0.5f
 private val PanelPadding = 4.dp
 internal val TopBarPadding = 15.dp
 private val TopBarTitlePadding = 16.dp
@@ -644,9 +635,10 @@ private val TopBarFadeTail = 16.dp
 private val CapsulePadding = 2.dp
 private val ToggleHeight = 48.dp
 private val TwoButtonPanelWidth = ToggleHeight * 2 + CapsulePadding * 2
-internal val SearchCapsuleInset = TopBarPadding + TwoButtonPanelWidth
+internal val MenuPanelWidth = ToggleHeight * 3 + PanelPadding * 2
 internal val SidebarToolbarInset = TopBarPadding + TwoButtonPanelWidth
 private val YearPopoverWidth = 352.dp
+private val YearPopoverGap = 10.dp
 private val SelectorPadding = 16.dp
 
 // Thumb geometry echoes iOS `ThumbView` (60x30, corner 15) at a Compose scale; the year label sits

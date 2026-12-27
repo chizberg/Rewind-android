@@ -43,6 +43,12 @@
     <string name="settings">Einstellungen</string>
     <string name="map">Karte</string>
     <string name="settings_open_cluster_previews">Große Cluster-Vorschauen durch\u00A0Antippen öffnen</string>
+    <string name="settings_section_app_icon">App-Symbol</string>
+    <string name="app_icon_default">Standard</string>
+    <string name="app_icon_map">Karte</string>
+    <string name="app_icon_pins">Pins</string>
+    <string name="app_icon_pins_map">Pins &amp; Karte</string>
+    <string name="app_icon_camera_roll">Filmrolle</string>
     <string name="settings_section_gradient_picker">Farbverlaufsauswahl</string>
     <string name="settings_section_pastvu">PastVu</string>
     <string name="settings_view_pastvu_website">PastVu-Website öffnen</string>

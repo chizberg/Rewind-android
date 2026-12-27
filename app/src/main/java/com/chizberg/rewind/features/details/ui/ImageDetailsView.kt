@@ -1,6 +1,5 @@
 package com.chizberg.rewind.features.details.ui
 
-import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -34,7 +33,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -43,7 +41,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CenterFocusWeak
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Directions
@@ -68,7 +65,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,12 +75,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -92,7 +86,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -113,11 +106,9 @@ import com.chizberg.rewind.R
 import com.chizberg.rewind.app.RewindAlert
 import com.chizberg.rewind.colorization.ColorizationCheck
 import com.chizberg.rewind.colorization.WatermarkedImage
-import com.chizberg.rewind.colorization.image.ArgbImage
 import com.chizberg.rewind.domain.GradientScheme
 import com.chizberg.rewind.domain.ModelImage
 import com.chizberg.rewind.features.colorization.ui.ColorizationPickerScreen
-import com.chizberg.rewind.features.comparison.ui.ComparisonScreen
 import com.chizberg.rewind.features.details.ColorizationState
 import com.chizberg.rewind.features.details.ImageDetailsAction
 import com.chizberg.rewind.features.details.ImageDetailsModel
@@ -126,24 +117,21 @@ import com.chizberg.rewind.features.details.MapApp
 import com.chizberg.rewind.features.details.Translation
 import com.chizberg.rewind.features.details.TranslationState
 import com.chizberg.rewind.features.map.ui.ControlsPanel
-import com.chizberg.rewind.features.map.ui.LocalRewindImageLoader
 import com.chizberg.rewind.features.map.ui.MenuButton
 import com.chizberg.rewind.features.map.ui.RewindAsyncImage
-import com.chizberg.rewind.features.map.ui.rememberRewindImageRequest
 import com.chizberg.rewind.network.ImageQuality
 import com.chizberg.rewind.ui.DirectionBadge
-import com.chizberg.rewind.ui.HideStatusBar
+import com.chizberg.rewind.ui.FloatingSurface
+import com.chizberg.rewind.ui.FloatingTopBar
+import com.chizberg.rewind.ui.FloatingTopBarClearance
 import com.chizberg.rewind.ui.ImageDateBadge
 import com.chizberg.rewind.ui.Overlay
-import com.chizberg.rewind.ui.SavedBanner
+import com.chizberg.rewind.ui.OverlayBand
 import com.chizberg.rewind.ui.rainbowColors
 import com.chizberg.rewind.ui.rememberImageBitmap
+import com.chizberg.rewind.ui.theme.RewindSerif
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import me.saket.telephoto.zoomable.ZoomSpec
-import me.saket.telephoto.zoomable.coil3.ZoomableAsyncImage
-import me.saket.telephoto.zoomable.rememberZoomableImageState
-import me.saket.telephoto.zoomable.rememberZoomableState
 import java.util.Locale
 
 private const val PASTVU_BASE = "https://pastvu.com"
@@ -211,15 +199,6 @@ fun ImageDetailsView(
 
     LaunchedEffect(model) { model(ImageDetailsAction.WillBePresented) }
 
-    // iOS cancels the colorization run with the model (`tetheredEffects`); ours lives on the shared
-    // scope, so leaving for good says so. A configuration change rebuilds the view, not the model.
-    val activity = LocalActivity.current
-    DisposableEffect(model) {
-        onDispose {
-            if (activity?.isChangingConfigurations != true) model(ImageDetailsAction.Closed)
-        }
-    }
-
     // Where the colorize button sits, for the effect's ripple to start from (iOS
     // `colorizeButtonFrame`), in the screen's coordinates.
     var colorizeButtonCenter by remember { mutableStateOf<Offset?>(null) }
@@ -242,15 +221,8 @@ fun ImageDetailsView(
                 }
             }
 
-            Row(
-                Modifier
-                    .align(Alignment.TopEnd)
-                    .safeDrawingPadding()
-                    .padding(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ControlsPanel(Modifier.shadow(3.dp, CircleShape)) {
+            FloatingTopBar(onBack = onDismiss) {
+                ControlsPanel {
                     Row(Modifier.padding(horizontal = 2.dp)) {
                         state.toolbarButtons.forEach { button ->
                             ToolbarButton(
@@ -277,15 +249,6 @@ fun ImageDetailsView(
                     )
                 }
             }
-
-            BackButton(
-                onClick = onDismiss,
-                modifier =
-                    Modifier
-                        .align(Alignment.TopStart)
-                        .safeDrawingPadding()
-                        .padding(8.dp),
-            )
         }
     }
 
@@ -296,39 +259,11 @@ fun ImageDetailsView(
         )
     }
 
-    // The viewer is a layer, not a dialog (see [FullscreenImage]), so back closes it before the
-    // screen under it — its handler registers later, and the dispatcher is LIFO. The details recede
-    // behind it automatically ([OverlayHost]).
-    Overlay(
-        target = state.image.takeIf { state.fullscreenPresented },
-        onBack = { model(ImageDetailsAction.FullscreenPreview.Dismiss) },
-    ) { shown ->
-        FullscreenImage(
-            image = shown,
-            colorized = state.colorizedImage,
-            savesCount = state.imageSaveCount,
-            onSave = { model(ImageDetailsAction.FullscreenPreview.SaveImage) },
-            onDismiss = { model(ImageDetailsAction.FullscreenPreview.Dismiss) },
-        )
-    }
-
-    // The then/now comparison (M14), a layer of its own over these details — iOS presents it as a
-    // `.fullScreenCover` from here. Its reducer cannot close itself, so both the back gesture and
-    // its own `shouldDismiss` come back through this dismiss.
-    Overlay(
-        target = state.comparison,
-        onBack = { model(ImageDetailsAction.Comparison.Dismiss) },
-    ) { deps ->
-        ComparisonScreen(
-            deps = deps,
-            onDismiss = { model(ImageDetailsAction.Comparison.Dismiss) },
-        )
-    }
-
     // iOS presents the picker as a sheet zoomed out of the colorize button; here it is a layer.
     Overlay(
         target = state.colorizationPicker,
         onBack = { model(ImageDetailsAction.ColorizationPicker.Dismiss) },
+        band = OverlayBand.Sheet,
     ) { picker ->
         ColorizationPickerScreen(
             model = picker,
@@ -338,20 +273,6 @@ fun ImageDetailsView(
 
     state.alert?.let { params ->
         RewindAlert(params = params, onDismiss = { model(ImageDetailsAction.Alert.Dismiss) })
-    }
-
-    // Recursion: a pastvu-link tap presents the linked photo as a full-screen screen on top. Its own
-    // Overlay layer stacks above ours (LIFO back), and our details recede behind it ([OverlayHost]).
-    Overlay(
-        target = state.anotherImageModel,
-        onBack = { model(ImageDetailsAction.AnotherImage.Dismiss) },
-    ) { nested ->
-        ImageDetailsView(
-            model = nested,
-            scheme = scheme,
-            maxRange = maxRange,
-            onDismiss = { model(ImageDetailsAction.AnotherImage.Dismiss) },
-        )
     }
 }
 
@@ -373,12 +294,13 @@ private fun ScrollContent(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .windowInsetsPadding(WindowInsets.safeDrawing),
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(top = FloatingTopBarClearance),
     ) {
         DetailsPicture(
             image = state.image,
             colorization = picture,
-            onTap = { model(ImageDetailsAction.FullscreenPreview.Present) },
+            onTap = { model(ImageDetailsAction.FullscreenPreview) },
             onLoaded = { model(ImageDetailsAction.ImageLoaded) },
             modifier = Modifier.fillMaxWidth(),
         )
@@ -433,7 +355,7 @@ private fun SplitContent(
             DetailsPicture(
                 image = state.image,
                 colorization = picture,
-                onTap = { model(ImageDetailsAction.FullscreenPreview.Present) },
+                onTap = { model(ImageDetailsAction.FullscreenPreview) },
                 onLoaded = { model(ImageDetailsAction.ImageLoaded) },
                 modifier =
                     Modifier
@@ -442,7 +364,7 @@ private fun SplitContent(
                             WindowInsets.safeDrawing.only(
                                 WindowInsetsSides.Start + WindowInsetsSides.Vertical,
                             ),
-                        ),
+                        ).padding(top = FloatingTopBarClearance),
                 contentScale = ContentScale.Fit,
                 reserveSpace = false,
             )
@@ -456,7 +378,7 @@ private fun SplitContent(
                     WindowInsets.safeDrawing.only(
                         WindowInsetsSides.End + WindowInsetsSides.Vertical,
                     ),
-                ).padding(top = ToolbarHeight + 16.dp),
+                ).padding(top = FloatingTopBarClearance),
         ) {
             ColorizationCheckRow(state, model::invoke)
             TextDetails(
@@ -688,7 +610,7 @@ private fun TitleRow(
                 text = shown,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Serif,
+                fontFamily = RewindSerif,
             )
         }
         Row(
@@ -905,32 +827,8 @@ private fun ImageDetailsAction.Button.icon(
     }
 
 /** iOS swaps `square.and.arrow.down` for its badged variant once the photo is in the library. */
-private fun saveIcon(isImageSaved: Boolean): ImageVector =
+internal fun saveIcon(isImageSaved: Boolean): ImageVector =
     if (isImageSaved) Icons.Rounded.DownloadDone else Icons.Rounded.Download
-
-/** A floating chip over the photo (iOS `OverlayButton`, a glass circle). */
-@Composable
-private fun OverlayButton(
-    icon: ImageVector,
-    contentDescription: String?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(50),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 3.dp,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            modifier = Modifier.padding(12.dp),
-        )
-    }
-}
 
 @Composable
 private fun ToolbarButton(
@@ -959,20 +857,6 @@ private fun ToolbarButton(
         icon = button.icon(isFavorite, isImageSaved),
         description = button.label,
         tint = tint,
-    )
-}
-
-/** iOS `BackButton`: the [OverlayButton] that dismisses the screen. */
-@Composable
-private fun BackButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    OverlayButton(
-        icon = Icons.AutoMirrored.Rounded.ArrowBack,
-        contentDescription = stringResource(R.string.back),
-        onClick = onClick,
-        modifier = modifier,
     )
 }
 
@@ -1009,101 +893,6 @@ private val MapApp.appName: String
                 MapApp.Yandex -> R.string.map_app_yandex
             },
         )
-
-/**
- * The full-screen photo viewer. Port of iOS `ZoomableImageScreen`, whose feel comes from a
- * `UIScrollView`: the pan is bounded by the photo's own edges, it flings and settles, a double tap
- * zooms, and the chrome hides while zoomed. A `Modifier.transformable` gives none of that — the
- * earlier one panned into empty black and stopped dead on release — so the gestures come from
- * telephoto (the option M9 left open), which models exactly that scroll view.
- *
- * It is a layer of this composition, not a `Dialog`: a dialog gets its own window, which neither
- * inherits our edge-to-edge flags nor the activity's cutout mode, and left a band of untouched
- * screen under the status bar. As a layer it also joins the app's overlay stack — the same
- * enter/exit and predictive-back as the details screen it opens from.
- */
-@Composable
-private fun FullscreenImage(
-    image: ModelImage,
-    colorized: ArgbImage?,
-    savesCount: Int,
-    onSave: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    // How deep the zoom goes. iOS stops at `max(image.size / frame.size)` — and `UIImage.size` is
-    // in POINTS for a network-decoded image (scale 1), so its limit is one image pixel per point:
-    // on a 3× screen, three device pixels per image pixel. telephoto's factor is against the
-    // photo's own pixels, and Android's point is the dp, so the same limit is exactly the density.
-    // (iOS also floors its cap at 1.2× the fitted size, which telephoto can't express — it floors
-    // at the fitted size itself — so a scan smaller than the screen simply doesn't zoom here.)
-    val maxZoom = LocalDensity.current.density
-    val zoomable = rememberZoomableState(ZoomSpec(maxZoomFactor = maxZoom))
-    val imageState = rememberZoomableImageState(zoomable)
-    var controlsHidden by remember { mutableStateOf(false) }
-
-    // iOS: leaving 1× hides the chrome, returning to 1× brings it back; a tap toggles it either way.
-    val zoomed = (zoomable.zoomFraction ?: 0f) > 0f
-    LaunchedEffect(zoomed) { controlsHidden = zoomed }
-
-    // iOS 0da82b1: the status bar goes with the controls, so a hidden chrome leaves the photo
-    // alone on screen. Only the status bar, as on iOS (its home indicator stays); a swipe from the
-    // edge brings it back transiently. Leaving the viewer always restores it.
-    HideStatusBar(controlsHidden)
-
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        val request =
-            rememberRewindImageRequest(
-                path = image.imagePath,
-                quality = ImageQuality.High,
-                placeholderQuality = ImageQuality.Medium,
-            )
-        // iOS opens the viewer on `displayedImage`: the colorized photo while it is on screen.
-        val colorizedBitmap = rememberImageBitmap(colorized)?.asAndroidBitmap()
-        ZoomableAsyncImage(
-            model = colorizedBitmap ?: request,
-            contentDescription = image.title,
-            modifier = Modifier.fillMaxSize(),
-            state = imageState,
-            imageLoader = LocalRewindImageLoader.current,
-            onClick = { controlsHidden = !controlsHidden },
-        )
-        if (!imageState.isImageDisplayed && !imageState.isPlaceholderDisplayed) {
-            CircularProgressIndicator(Modifier.align(Alignment.Center))
-        }
-        // iOS `HStack { BackButton(); Spacer(); OverlayButton(save) }` over the photo.
-        AnimatedVisibility(
-            visible = !controlsHidden,
-            modifier = Modifier.align(Alignment.TopCenter),
-            enter = fadeIn(),
-            exit = fadeOut(),
-        ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .safeDrawingPadding()
-                    .padding(8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                BackButton(onClick = onDismiss)
-                OverlayButton(
-                    icon = saveIcon(isImageSaved = savesCount > 0),
-                    contentDescription = stringResource(R.string.action_save_image),
-                    onClick = onSave,
-                )
-            }
-        }
-        // iOS `ZoomableImageScreen`: the banner sits outside the controls' fade, so it shows even
-        // when a zoomed-in photo has hidden them.
-        SavedBanner(
-            savesCount = savesCount,
-            modifier =
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .safeDrawingPadding()
-                    .padding(top = 5.dp),
-        )
-    }
-}
 
 /** What the photo needs to know about colorization, resolved once per state. */
 private class PictureColorization(
@@ -1191,21 +980,17 @@ private fun ColorizeButton(
                 Modifier
                     .matchParentSize()
                     .graphicsLayer {
-                        alpha = shadowAlpha
                         rotationZ = angle.value
                         scaleX = RAINBOW_SHADOW_SCALE
                         scaleY = RAINBOW_SHADOW_SCALE
                     }.blur(RainbowShadowBlur, BlurredEdgeTreatment.Unbounded)
-                    .background(Brush.sweepGradient(rainbowColors()), CircleShape),
+                    .background(Brush.sweepGradient(rainbowColors()), CircleShape, shadowAlpha),
             )
         }
-        Surface(
+        FloatingSurface(
             onClick = onClick,
             enabled = phase != ColorizePhase.Colorizing,
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            shadowElevation = 3.dp,
             modifier = Modifier.semantics { contentDescription = label },
         ) {
             Crossfade(phase, label = "colorizePhase") { shown ->

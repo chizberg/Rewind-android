@@ -43,6 +43,12 @@
     <string name="settings">Параметрлер</string>
     <string name="map">Карта</string>
     <string name="settings_open_cluster_previews">Үлкен кластер алдын ала көрінісін түрту арқылы ашу</string>
+    <string name="settings_section_app_icon">Қолданба белгішесі</string>
+    <string name="app_icon_default">Әдепкі</string>
+    <string name="app_icon_map">Карта</string>
+    <string name="app_icon_pins">Белгілер</string>
+    <string name="app_icon_pins_map">Картадағы белгілер</string>
+    <string name="app_icon_camera_roll">Фотопленка</string>
     <string name="settings_section_gradient_picker">Градиент таңдағыш</string>
     <string name="settings_section_pastvu">PastVu</string>
     <string name="settings_view_pastvu_website">PastVu сайтын ашу</string>

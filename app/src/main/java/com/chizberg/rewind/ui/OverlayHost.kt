@@ -30,9 +30,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.chizberg.rewind.app.Navigator
+import com.chizberg.rewind.app.Screen
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /** Material predictive-back: the leaving surface shrinks to 90 % as the finger drags it away. */
 private const val MIN_SCALE = 0.9f
@@ -98,15 +105,20 @@ private const val ENTER_MS = 350
 private const val EXIT_MS = 200
 private const val CANCEL_MS = 180
 
+enum class OverlayBand { Stack, Sheet, Cover }
+
 /**
  * One layer in the [OverlayHost] stack. Created and owned by an [Overlay] call; the host reads its
  * animated [presence]/[back] to place it and renders its [content].
  */
 @Stable
-internal class OverlayEntry {
+internal class OverlayEntry(
+    val band: OverlayBand,
+    initiallyPresent: Boolean,
+) {
     /** True while the source `target` is non-null; drives the enter/exit of [presence] and marks the
      *  layer as a live back target. */
-    var present by mutableStateOf(false)
+    var present by mutableStateOf(initiallyPresent)
 
     /** Opaque layers (the list, details, viewer) get a scrim behind them so their receding gap reads
      *  as the app's background; the map is not opaque — it is backed from below instead, since
@@ -122,7 +134,7 @@ internal class OverlayEntry {
      *  the gesture to the activity, which minimises the app instead of dismissing anything. */
     var acceptsBack by mutableStateOf(true)
 
-    val presence = Animatable(0f) // 0 = gone, 1 = fully up
+    val presence = Animatable(if (initiallyPresent) 1f else 0f) // 0 = gone, 1 = fully up
     val back = Animatable(0f) // 0..1 interactive back-gesture progress (only meaningful while top)
     var edge by mutableIntStateOf(BackEventCompat.EDGE_LEFT)
     var touchY by mutableFloatStateOf(Float.NaN)
@@ -130,7 +142,7 @@ internal class OverlayEntry {
     /** Composed while up OR animating out. A discrete flag (flipped at the animation's start and end)
      *  rather than `presence.value > 0f`, so the host recomposes on those two transitions, not on
      *  every animation frame — the smooth [presence] read stays in the graphics-layer phase. */
-    var rendered by mutableStateOf(false)
+    var rendered by mutableStateOf(initiallyPresent)
 }
 
 /**
@@ -142,21 +154,22 @@ internal class OverlayEntry {
 internal class OverlayStack {
     val entries = mutableStateListOf<OverlayEntry>()
 
-    fun add(entry: OverlayEntry) = entries.add(entry)
+    fun add(entry: OverlayEntry) {
+        val index = entries.indexOfFirst { it.band > entry.band }
+        if (index < 0) entries.add(entry) else entries.add(index, entry)
+    }
 
     fun remove(entry: OverlayEntry) = entries.remove(entry)
 
     /** The topmost live layer — the one that owns the back gesture. */
     fun topPresent(): OverlayEntry? = entries.lastOrNull { it.present }
 
-    /** The layer directly on top of [index] (`-1` = the base): the lowest *rendered* entry above it.
-     *  Skipping non-rendered entries lets two mutually-exclusive siblings over one parent (the pin
-     *  details and the list both sit over the map) each recede it correctly. */
+    /** The layer directly on top of [index] (`-1` = the base): the lowest *rendered* entry above it,
+     *  a live one first, so a screen sliding in over one that is still leaving recedes the parent
+     *  instead of the leaving one. Non-rendered entries are skipped. */
     fun childOf(index: Int): OverlayEntry? {
-        for (i in (index + 1) until entries.size) {
-            if (entries[i].rendered) return entries[i]
-        }
-        return null
+        val above = entries.subList(index + 1, entries.size)
+        return above.firstOrNull { it.present && it.rendered } ?: above.firstOrNull { it.rendered }
     }
 }
 
@@ -190,6 +203,10 @@ fun OverlayHost(
 
     CompositionLocalProvider(LocalOverlayStack provides stack) {
         Box(modifier.fillMaxSize()) {
+            // Registers every layer into [stack] and renders nothing itself; kept inside the provider
+            // so nested Overlay calls (in an overlay's own content, composed below) see the stack too.
+            overlays()
+
             // The base (map) has no scrim of its own: it is not opaque, and a Compose background
             // ABOVE it would seal the hole its SurfaceView punches through the window and black out
             // the whole composite (see themes.xml). Painted BELOW it instead — the punch clears the
@@ -212,12 +229,11 @@ fun OverlayHost(
                         Box(Modifier.fillMaxSize().background(backdrop))
                     }
                     Box(Modifier.fillMaxSize().recede(stack.childOf(index))) { entry.content() }
+                    if (!entry.present) {
+                        Box(Modifier.fillMaxSize().swallowInput())
+                    }
                 }
             }
-
-            // Registers every layer into [stack] and renders nothing itself; kept inside the provider
-            // so nested Overlay calls (in an overlay's own content, composed above) see the stack too.
-            overlays()
 
             // One predictive-back handler, always for the current top layer. It registers after the
             // activity's root callback, so LIFO hands it the gesture; with no layer up, the root
@@ -237,7 +253,7 @@ fun OverlayHost(
                             top.onBack()
                             // Abandoned mid-swipe — cancellation is the signal, not a failure.
                         } catch (expected: CancellationException) {
-                            top.back.animateTo(0f, tween(CANCEL_MS))
+                            withContext(NonCancellable) { top.back.animateTo(0f, tween(CANCEL_MS)) }
                         }
                     }
                 }
@@ -258,15 +274,31 @@ fun OverlayHost(
  * @param opaque whether this layer paints a full-screen surface (so it needs a backing when it
  *   recedes). The map passes `false`; every real screen leaves the default `true`.
  */
+@Suppress("LongParameterList")
 @Composable
 fun <T : Any> Overlay(
     target: T?,
     onBack: (() -> Unit)?,
     opaque: Boolean = true,
+    band: OverlayBand = OverlayBand.Stack,
+    initiallyPresent: Boolean = false,
+    onShown: () -> Unit = {},
+    onExited: () -> Unit = {},
     content: @Composable (T) -> Unit,
 ) {
     val stack = LocalOverlayStack.current
-    val entry = remember { OverlayEntry() }
+    val entry =
+        remember {
+            OverlayEntry(
+                band,
+                initiallyPresent && target != null,
+            ).also {
+                if (it.rendered) {
+                    stack.add(it)
+                    onShown()
+                }
+            }
+        }
 
     // Outlives a null target for the length of the exit animation, so the layer keeps rendering the
     // last value as it slides out.
@@ -275,6 +307,8 @@ fun <T : Any> Overlay(
 
     val currentContent by rememberUpdatedState(content)
     val currentOnBack by rememberUpdatedState(onBack)
+    val currentOnShown by rememberUpdatedState(onShown)
+    val currentOnExited by rememberUpdatedState(onExited)
     remember(entry) {
         entry.content = { shown?.let { currentContent(it) } }
         entry.onBack = { currentOnBack?.invoke() }
@@ -288,22 +322,57 @@ fun <T : Any> Overlay(
     }
 
     DisposableEffect(stack) {
-        stack.add(entry)
+        if (entry !in stack.entries) stack.add(entry)
         onDispose { stack.remove(entry) }
     }
 
     LaunchedEffect(entry, target != null) {
         if (target != null) {
-            entry.rendered = true
+            if (!entry.rendered) {
+                entry.rendered = true
+                currentOnShown()
+            }
             entry.presence.animateTo(1f, tween(ENTER_MS, easing = EmphasizedDecelerate))
         } else if (entry.rendered) {
             entry.presence.animateTo(0f, tween(EXIT_MS, easing = EaseInOut))
             entry.rendered = false
             entry.back.snapTo(0f)
             entry.touchY = Float.NaN
+            currentOnExited()
         }
     }
 }
+
+@Composable
+fun NavigatorLayers(
+    navigator: Navigator,
+    content: @Composable (screen: Screen, onBack: () -> Unit) -> Unit,
+) {
+    val layers by navigator.layers.collectAsStateWithLifecycle()
+    val initial = remember(navigator) { navigator.screens.map { it.id }.toSet() }
+    DisposableEffect(navigator) { onDispose { navigator.flushLeaving() } }
+    (layers.screens + layers.leaving).forEach { screen ->
+        key(screen.id) {
+            val onBack = { navigator.pop(screen.id) }
+            Overlay(
+                target = screen.takeIf { it in layers.screens },
+                onBack = onBack,
+                initiallyPresent = screen.id in initial,
+                onShown = { navigator.didAppear(screen.id) },
+                onExited = { navigator.didHide(screen.id) },
+            ) { content(it, onBack) }
+        }
+    }
+}
+
+private fun Modifier.swallowInput(): Modifier =
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+            }
+        }
+    }
 
 /** The pressed-in transform a layer wears while [child] (the layer directly above it) is up: scaled
  *  back, slid off the leading edge, rounded and lifted off the backdrop — driven by that child's

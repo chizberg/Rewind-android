@@ -43,6 +43,12 @@
     <string name="settings">Ustawienia</string>
     <string name="map">Mapa</string>
     <string name="settings_open_cluster_previews">Otwieraj duże podglądy klastrów po\u00A0stuknięciu</string>
+    <string name="settings_section_app_icon">Ikona aplikacji</string>
+    <string name="app_icon_default">Domyślny</string>
+    <string name="app_icon_map">Mapa</string>
+    <string name="app_icon_pins">Pinezki</string>
+    <string name="app_icon_pins_map">Pinezki i\u00A0mapa</string>
+    <string name="app_icon_camera_roll">Klisza</string>
     <string name="settings_section_gradient_picker">Wybór gradientu</string>
     <string name="settings_section_pastvu">PastVu</string>
     <string name="settings_view_pastvu_website">Otwórz stronę PastVu</string>

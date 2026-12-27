@@ -47,8 +47,9 @@ private const val MIN_MARK_HEIGHT = 14.0
 private const val ARCHIVE_HEIGHT = 600.0
 
 /**
- * Cuts the strip off the bottom of [image]. PastVu reports both heights for the original; a file of
- * any other height (a cached rendition, a photo with no strip) comes back whole, with no watermark.
+ * Cuts the strip off the bottom of [image]. PastVu reports both heights for the original; a smaller
+ * file is the original scaled down on decoding and is cut in the same proportion, a taller one or a
+ * photo with no strip comes back whole, with no watermark.
  * Port of iOS `splitWatermark(from:watermarkHeight:contentHeight:)`.
  */
 fun splitWatermark(
@@ -56,12 +57,15 @@ fun splitWatermark(
     watermarkHeight: Int,
     contentHeight: Int,
 ): WatermarkedImage {
-    if (watermarkHeight <= 0 || image.height != contentHeight + watermarkHeight) {
+    val fullHeight = contentHeight + watermarkHeight
+    val height =
+        if (watermarkHeight > 0) (contentHeight.toLong() * image.height / fullHeight).toInt() else 0
+    if (image.height > fullHeight || height !in 1 until image.height) {
         return WatermarkedImage(image, null)
     }
     return WatermarkedImage(
-        image.rows(0, contentHeight),
-        image.rows(contentHeight, watermarkHeight),
+        image.rows(0, height),
+        image.rows(height, image.height - height),
     )
 }
 
