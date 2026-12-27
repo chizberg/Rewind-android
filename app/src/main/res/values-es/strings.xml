@@ -43,6 +43,12 @@
     <string name="settings">Ajustes</string>
     <string name="map">Mapa</string>
     <string name="settings_open_cluster_previews">Abrir vistas previas de clústeres grandes al tocar</string>
+    <string name="settings_section_app_icon">Icono de la app</string>
+    <string name="app_icon_default">Predeterminado</string>
+    <string name="app_icon_map">Mapa</string>
+    <string name="app_icon_pins">Chinchetas</string>
+    <string name="app_icon_pins_map">Chinchetas y mapa</string>
+    <string name="app_icon_camera_roll">Carrete</string>
     <string name="settings_section_gradient_picker">Selector de degradado</string>
     <string name="settings_section_pastvu">PastVu</string>
     <string name="settings_view_pastvu_website">Abrir sitio web de PastVu</string>

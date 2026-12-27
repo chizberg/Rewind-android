@@ -1,6 +1,9 @@
 package com.chizberg.rewind.features.settings
 
+import com.chizberg.rewind.app.AlertParams
 import com.chizberg.rewind.app.Screen
+import com.chizberg.rewind.app.errorAlert
+import com.chizberg.rewind.core.redux.AsyncEffect
 import com.chizberg.rewind.core.redux.Property
 import com.chizberg.rewind.core.redux.Reducer
 import com.chizberg.rewind.core.redux.Variable
@@ -8,38 +11,42 @@ import com.chizberg.rewind.core.util.Haptics
 import com.chizberg.rewind.domain.GradientScheme
 import com.chizberg.rewind.features.colorization.ColorizationPickerModel
 import kotlinx.coroutines.CoroutineScope
+import kotlin.coroutines.cancellation.CancellationException
 
 /** The settings screen's reducer. Port of iOS `SettingsViewModel`. */
 typealias SettingsModel = Reducer<SettingsViewState, SettingsAction>
 
-/**
- * The settings screen's state. Port of iOS `SettingsViewState`, minus the three app-icon fields
- * (`supportsAlternateIcons`, `icon`) and the alert that only ever reported an icon failure —
- * alternate app icons are a documented non-port (see CLAUDE.md), so nothing here can fail and the
- * screen needs no alert plumbing at all.
- *
- * What is left is exactly iOS's [stored] blob: the screen edits a copy of it and every change is
- * written straight back out (see [makeSettingsViewModel]).
- */
+/** The settings screen's state. Port of iOS `SettingsViewState`. */
 data class SettingsViewState(
     val stored: SettingsState,
+    val icon: AppIcon,
+    val alert: AlertParams? = null,
 )
 
 /**
- * Port of iOS `SettingsViewAction.UI`. The `iconSelected` / `alert` / `internal(.iconApplied)`
- * branches go with the app-icon picker and are not ported; `viewInAppStore` has no Android
- * counterpart (there is no store listing to link to — see [makeSettingsViewModel]).
- *
- * There is no `.internal` nesting left to mirror, so the actions sit flat.
+ * Port of iOS `SettingsViewAction`. `viewInAppStore` has no Android counterpart (there is no store
+ * listing to link to — see [makeSettingsViewModel]).
  */
 sealed interface SettingsAction {
     data class SetOpenClusterPreviews(
         val value: Boolean,
     ) : SettingsAction
 
+    data class IconSelected(
+        val icon: AppIcon,
+    ) : SettingsAction
+
     data class GradientSchemeSelected(
         val scheme: GradientScheme,
     ) : SettingsAction
+
+    sealed interface Alert : SettingsAction {
+        data class IconApplicationFailed(
+            val error: Throwable,
+        ) : Alert
+
+        data object Dismiss : Alert
+    }
 
     data object Contact : SettingsAction
 
@@ -54,6 +61,10 @@ sealed interface SettingsAction {
     data object OpenPastVu : SettingsAction
 
     data object PastVuRules : SettingsAction
+
+    data class IconApplied(
+        val icon: AppIcon,
+    ) : SettingsAction
 }
 
 /** iOS `pastvuCom`, kept next to the actions that open it. */
@@ -93,6 +104,7 @@ private const val PRIVACY_POLICY_URL = "https://github.com/chizberg/Rewind/blob/
  * there is no failure branch to port. (`mailto:` still needs its own `<queries>` entry in the
  * manifest, or the system hides every mail app from the intent resolver and the tap does nothing.)
  */
+@Suppress("TooGenericExceptionCaught")
 fun makeSettingsViewModel(
     settings: Property<SettingsState>,
     urlOpener: (String) -> Unit,
@@ -103,16 +115,33 @@ fun makeSettingsViewModel(
     },
     pushScreen: (Screen) -> Unit,
     isLastScreen: Variable<Boolean>,
+    appIcon: Property<AppIcon>,
 ): SettingsModel =
     Reducer<SettingsViewState, SettingsAction>(
-        initial = SettingsViewState(stored = settings.value),
+        initial = SettingsViewState(stored = settings.value, icon = appIcon.value),
         scope = scope,
-    ) { state, action, effect, _ ->
+    ) { state, action, effect, asyncEffect ->
         when (action) {
             is SettingsAction.SetOpenClusterPreviews -> {
                 val stored = settings.value.copy(openClusterPreviews = action.value)
                 effect { settings.value = stored }
                 state.copy(stored = stored)
+            }
+
+            is SettingsAction.IconSelected -> {
+                asyncEffect(
+                    AsyncEffect.perform { send ->
+                        try {
+                            appIcon.value = action.icon
+                            send(SettingsAction.IconApplied(action.icon))
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            send(SettingsAction.Alert.IconApplicationFailed(e))
+                        }
+                    },
+                )
+                state
             }
 
             is SettingsAction.GradientSchemeSelected -> {
@@ -156,6 +185,16 @@ fun makeSettingsViewModel(
             SettingsAction.PastVuRules -> {
                 effect { urlOpener(PASTVU_RULES_URL) }
                 state
+            }
+
+            is SettingsAction.Alert.IconApplicationFailed ->
+                state.copy(alert = errorAlert("Unable to set icon", action.error))
+
+            SettingsAction.Alert.Dismiss -> state.copy(alert = null)
+
+            is SettingsAction.IconApplied -> {
+                effect { haptics.selection() }
+                state.copy(icon = action.icon)
             }
         }
     }

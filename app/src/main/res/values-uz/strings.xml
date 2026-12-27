@@ -43,6 +43,12 @@
     <string name="settings">Sozlamalar</string>
     <string name="map">Xarita</string>
     <string name="settings_open_cluster_previews">Katta klaster oldindan koʻrishlarini bosish orqali ochish</string>
+    <string name="settings_section_app_icon">Ilova belgisi</string>
+    <string name="app_icon_default">Standart</string>
+    <string name="app_icon_map">Xarita</string>
+    <string name="app_icon_pins">Pinlar</string>
+    <string name="app_icon_pins_map">Pinlar va xarita</string>
+    <string name="app_icon_camera_roll">Fotolenta</string>
     <string name="settings_section_gradient_picker">Gradient tanlash</string>
     <string name="settings_section_pastvu">PastVu</string>
     <string name="settings_view_pastvu_website">PastVu veb-saytini ochish</string>

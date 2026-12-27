@@ -8,6 +8,7 @@ import com.chizberg.rewind.domain.ImageSorting
 import com.chizberg.rewind.features.imagelist.ImageListKind
 import com.chizberg.rewind.features.imagelist.makeImageListModel
 import com.chizberg.rewind.features.map.CameraFocus
+import com.chizberg.rewind.features.settings.AppIcon
 import com.chizberg.rewind.features.settings.SettingsState
 import com.chizberg.rewind.features.settings.makeSettingsViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -115,6 +116,7 @@ class AppModelTest {
                     scope,
                     pushScreen = {},
                     isLastScreen = Variable { true },
+                    appIcon = Property({ AppIcon.RewindSimple }, {}),
                 )
             },
             onboardingModel = null,

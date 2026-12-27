@@ -43,6 +43,12 @@
     <string name="settings">Réglages</string>
     <string name="map">Carte</string>
     <string name="settings_open_cluster_previews">Ouvrir les grands aperçus de cluster au toucher</string>
+    <string name="settings_section_app_icon">Icône de l’app</string>
+    <string name="app_icon_default">Par défaut</string>
+    <string name="app_icon_map">Carte</string>
+    <string name="app_icon_pins">Épingles</string>
+    <string name="app_icon_pins_map">Épingles et carte</string>
+    <string name="app_icon_camera_roll">Pellicule</string>
     <string name="settings_section_gradient_picker">Sélecteur de dégradé</string>
     <string name="settings_section_pastvu">PastVu</string>
     <string name="settings_view_pastvu_website">Ouvrir le site web PastVu</string>

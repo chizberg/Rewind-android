@@ -1,9 +1,14 @@
 package com.chizberg.rewind.features.settings.ui
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,8 +20,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
@@ -42,9 +49,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
@@ -56,9 +68,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
+import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.chizberg.rewind.R
+import com.chizberg.rewind.app.RewindAlert
 import com.chizberg.rewind.domain.GradientScheme
+import com.chizberg.rewind.features.settings.AppIcon
 import com.chizberg.rewind.features.settings.SettingsAction
 import com.chizberg.rewind.features.settings.SettingsModel
 import com.chizberg.rewind.ui.LocalTabBarInset
@@ -70,8 +86,6 @@ import com.chizberg.rewind.ui.toComposeColor
  * its own labels.
  *
  * Divergences, all previously decided:
- * - **no "App Icon" section**: alternate app icons are a documented non-port, so the picker, its
- *   action and its failure alert are all absent (which is why this screen holds no alert at all).
  * - **no "View in App Store" row**: there is no Play listing to point at, and iOS's own label says
  *   "App Store". Inventing a URL for an unpublished app — or eight new translations for a
  *   differently-named store — is not a port, so the row is simply left out.
@@ -129,6 +143,15 @@ fun SettingsView(
                         title = stringResource(R.string.colorization_model),
                         icon = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                         onClick = { model(SettingsAction.ColorizationPicker.Present) },
+                    )
+                }
+            }
+
+            item {
+                Section(header = R.string.settings_section_app_icon) {
+                    IconPicker(
+                        selected = state.icon,
+                        onSelect = { model(SettingsAction.IconSelected(it)) },
                     )
                 }
             }
@@ -193,6 +216,10 @@ fun SettingsView(
                 }
             }
         }
+    }
+
+    state.alert?.let { params ->
+        RewindAlert(params = params, onDismiss = { model(SettingsAction.Alert.Dismiss) })
     }
 }
 
@@ -344,6 +371,103 @@ private fun GradientSchemePicker(
     }
 }
 
+@Composable
+private fun IconPicker(
+    selected: AppIcon,
+    onSelect: (AppIcon) -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .selectableGroup()
+                .horizontalScroll(rememberScrollState())
+                .padding(IconPickerPadding),
+        horizontalArrangement = Arrangement.spacedBy(IconPickerSpacing),
+    ) {
+        AppIcon.entries.forEach { icon ->
+            IconView(
+                icon = icon,
+                isSelected = icon == selected,
+                modifier =
+                    Modifier.selectable(
+                        selected = icon == selected,
+                        role = Role.RadioButton,
+                        onClick = { onSelect(icon) },
+                    ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun IconView(
+    icon: AppIcon,
+    isSelected: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val resources = LocalResources.current
+    val theme = LocalContext.current.theme
+    val size = with(LocalDensity.current) { IconPreviewSize.roundToPx() }
+    val preview =
+        remember(icon, size) {
+            requireNotNull(
+                ResourcesCompat.getDrawable(resources, icon.preview, theme),
+            ).toBitmap(size, size)
+                .asImageBitmap()
+        }
+    val highlight by animateFloatAsState(
+        targetValue = if (isSelected) 1f else 0f,
+        animationSpec = tween(ICON_ANIMATION_MILLIS),
+        label = "iconHighlight",
+    )
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .scale(highlight)
+                    .background(
+                        MaterialTheme.colorScheme.primary,
+                        RoundedCornerShape(IconHighlightCorner),
+                    ),
+            )
+            Image(
+                bitmap = preview,
+                contentDescription = null,
+                modifier = Modifier.padding(IconPreviewPadding).size(IconPreviewSize),
+            )
+        }
+        Text(
+            text = stringResource(icon.displayName),
+            modifier = Modifier.padding(bottom = IconPreviewPadding),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+        )
+    }
+}
+
+@get:DrawableRes
+private val AppIcon.preview: Int
+    get() =
+        when (this) {
+            AppIcon.RewindSimple -> R.mipmap.ic_launcher
+            AppIcon.RewindMap -> R.mipmap.ic_launcher_rewind_map
+            AppIcon.PhotoPlenkaSimple -> R.mipmap.ic_launcher_photo_plenka_simple
+            AppIcon.PhotoPlenka -> R.mipmap.ic_launcher_photo_plenka
+            AppIcon.CameraRoll -> R.mipmap.ic_launcher_camera_roll
+        }
+
+@get:StringRes
+private val AppIcon.displayName: Int
+    get() =
+        when (this) {
+            AppIcon.RewindSimple -> R.string.app_icon_default
+            AppIcon.RewindMap -> R.string.app_icon_map
+            AppIcon.PhotoPlenkaSimple -> R.string.app_icon_pins
+            AppIcon.PhotoPlenka -> R.string.app_icon_pins_map
+            AppIcon.CameraRoll -> R.string.app_icon_camera_roll
+        }
+
 /** iOS `GradientSchemeView` + its overlaid title: the whole ramp, left-aligned label over it. */
 @Composable
 private fun GradientSwatch(
@@ -463,6 +587,13 @@ private val RowPaddingV = 12.dp
 private val SwatchGap = 10.dp
 private val SwatchHeight = 36.dp
 private val SwatchPaddingH = 10.dp
+
+private val IconPickerPadding = 12.dp
+private val IconPickerSpacing = 8.dp
+private val IconPreviewSize = 80.dp
+private val IconPreviewPadding = 5.dp
+private val IconHighlightCorner = 26.dp
+private const val ICON_ANIMATION_MILLIS = 300
 
 /** On a wide screen the list stops growing and stays a readable column (foundation's rule). */
 private val MaxContentWidth = 640.dp

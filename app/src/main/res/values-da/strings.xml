@@ -43,6 +43,12 @@
     <string name="settings">Indstillinger</string>
     <string name="map">Kort</string>
     <string name="settings_open_cluster_previews">Åbn store forhåndsvisninger af klynger ved tryk</string>
+    <string name="settings_section_app_icon">Appsymbol</string>
+    <string name="app_icon_default">Standard</string>
+    <string name="app_icon_map">Kort</string>
+    <string name="app_icon_pins">Knappenåle</string>
+    <string name="app_icon_pins_map">Knappenåle og kort</string>
+    <string name="app_icon_camera_roll">Kamerarulle</string>
     <string name="settings_section_gradient_picker">Farveovergang</string>
     <string name="settings_section_pastvu">PastVu</string>
     <string name="settings_view_pastvu_website">Åbn PastVus hjemmeside</string>

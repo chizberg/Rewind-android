@@ -43,6 +43,12 @@
     <string name="settings">Nastavení</string>
     <string name="map">Mapa</string>
     <string name="settings_open_cluster_previews">Otevírat velké náhledy klastrů klepnutím</string>
+    <string name="settings_section_app_icon">Ikona aplikace</string>
+    <string name="app_icon_default">Výchozí</string>
+    <string name="app_icon_map">Mapa</string>
+    <string name="app_icon_pins">Špendlíky</string>
+    <string name="app_icon_pins_map">Špendlíky a mapa</string>
+    <string name="app_icon_camera_roll">Kinofilm</string>
     <string name="settings_section_gradient_picker">Výběr gradientu</string>
     <string name="settings_section_pastvu">PastVu</string>
     <string name="settings_view_pastvu_website">Otevřít web PastVu</string>

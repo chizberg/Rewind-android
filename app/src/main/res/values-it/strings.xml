@@ -43,6 +43,12 @@
     <string name="settings">Impostazioni</string>
     <string name="map">Mappa</string>
     <string name="settings_open_cluster_previews">Apri le anteprime grandi dei cluster al tocco</string>
+    <string name="settings_section_app_icon">Icona dell’app</string>
+    <string name="app_icon_default">Standard</string>
+    <string name="app_icon_map">Mappa</string>
+    <string name="app_icon_pins">Segnaposto</string>
+    <string name="app_icon_pins_map">Segnaposto e mappa</string>
+    <string name="app_icon_camera_roll">Rullino</string>
     <string name="settings_section_gradient_picker">Selettore del gradiente</string>
     <string name="settings_section_pastvu">PastVu</string>
     <string name="settings_view_pastvu_website">Apri il sito di PastVu</string>

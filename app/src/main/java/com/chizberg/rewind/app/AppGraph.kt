@@ -548,6 +548,7 @@ class AppGraph(
             makeColorizationPicker = { makeColorizationPicker(null) },
             pushScreen = pushScreen,
             isLastScreen = openedScreens.map { it.isEmpty() },
+            appIcon = makeAppIconProperty(appContext),
         )
     }
 
