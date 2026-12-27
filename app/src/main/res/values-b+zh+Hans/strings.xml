@@ -79,14 +79,14 @@
     <string name="onboarding_history_on_a_map">地图上的历史</string>
     <string name="onboarding_what_do_images_look_like">图片长什么样？</string>
     <string name="onboarding_single_image_title">单张图片</string>
-    <string name="onboarding_single_image_description">显示拍摄方向。轻点即可查看图片详情</string>
+    <string name="onboarding_single_image_description">显示拍摄方向。轻点即可查看图片详情。</string>
     <string name="onboarding_group_of_images_title">图片组</string>
-    <string name="onboarding_group_of_images_description">彼此靠近的几张图片。轻点即可打开完整列表</string>
+    <string name="onboarding_group_of_images_description">彼此靠近的几张图片。轻点即可打开完整列表。</string>
     <string name="onboarding_cluster_of_images_title">图片聚合点</string>
-    <string name="onboarding_cluster_of_images_description">大量图片的聚合。要查看全部，请放大地图</string>
-    <string name="onboarding_date">每张图片都有地点和日期。每个日期对应一种颜色</string>
-    <string name="onboarding_pastvu">Rewind使用PastVu API获取所有历史照片、画作及相关数据。</string>
-    <string name="onboarding_location">Rewind需要访问你的位置，以显示附近的照片和画作。即使不允许，也仍然可以使用App</string>
+    <string name="onboarding_cluster_of_images_description">大量图片的聚合。要查看全部，请放大地图。</string>
+    <string name="onboarding_date">每张图片都有地点和日期。每个日期对应一种颜色。</string>
+    <string name="onboarding_pastvu">Rewind使用PastVu API获取所有历史照片、画作及相关数据</string>
+    <string name="onboarding_location">Rewind需要访问你的位置，以显示附近的照片和画作。即使不允许，也仍然可以使用App。</string>
 
     <!-- M14: then/now comparison -->
     <string name="action_compare">对比</string>
@@ -108,7 +108,7 @@
     <string name="colorize">上色</string>
     <string name="colorization_model_default">默认</string>
     <string name="colorization_model_compact">轻量</string>
-    <string name="colorization_ddcolor_description">色彩鲜艳自然，适用于大多数照片。</string>
+    <string name="colorization_ddcolor_description">色彩鲜艳自然，适用于大多数照片</string>
     <string name="colorization_eccv16_description">体积更小、速度更快。色彩更柔和，准确度略低。</string>
     <!-- Android-only: the download button's a11y label (iOS shows the glyph alone). -->
     <string name="download">下载</string>
@@ -118,7 +118,7 @@
     <string name="colorization_change_later">稍后可以在“设置”中更改模型</string>
     <string name="colorization_model">上色模型</string>
     <string name="colorization_feature_promo">免费\u00A0| 本地运行\u00A0| 开源</string>
-    <string name="colorization_feature_lead">几秒钟就能为任意黑白照片上色。</string>
+    <string name="colorization_feature_lead">几秒钟就能为任意黑白照片上色</string>
     <string name="colorization_feature_free">免费，无需账户</string>
     <string name="colorization_feature_download_once">模型只需下载一次</string>
     <string name="colorization_feature_seconds">每张照片约需3～10秒</string>

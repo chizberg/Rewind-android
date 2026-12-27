@@ -3,7 +3,7 @@
     <string name="ok">OK</string>
     <string name="cancel">Annuleren</string>
     <string name="back">Terug</string>
-    <string name="copy_to_clipboard">Kopieer naar klembord</string>
+    <string name="copy_to_clipboard">Kopieer naar\u00A0klembord</string>
     <string name="select_map_app">Kies een kaartenapp om een route te plannen</string>
     <string name="map_app_google">Google Maps</string>
     <string name="map_app_yandex">Yandex Maps</string>
@@ -12,14 +12,14 @@
     <string name="label_source">bron</string>
     <string name="label_address">adres</string>
     <string name="action_favorite">Favoriet</string>
-    <string name="action_show_on_map">Toon op de kaart</string>
+    <string name="action_show_on_map">Toon op\u00A0de kaart</string>
     <string name="action_share">Deel</string>
     <string name="action_save_image">Bewaar afbeelding</string>
-    <string name="action_view_on_web">Bekijk op het web</string>
+    <string name="action_view_on_web">Bekijk op\u00A0het web</string>
     <string name="action_find_route">Plan route</string>
     <string name="list_favorites">Favorieten</string>
     <string name="cluster">Cluster</string>
-    <string name="on_the_map">Op de kaart</string>
+    <string name="on_the_map">Op\u00A0de kaart</string>
     <string name="sidebar">Navigatiekolom</string>
     <string name="list_empty">Hier is nog niets</string>
     <string name="image_kind_photos">Foto\'s</string>
@@ -33,8 +33,8 @@
     <string name="year_range_end">Eindjaar</string>
     <string name="search">Zoeken</string>
     <string name="search_for_location">Zoek een locatie</string>
-    <string name="search_start_typing">Begin met typen</string>
-    <string name="search_insert_suggest">Invoegen in zoekopdracht</string>
+    <string name="search_start_typing">Begin met\u00A0typen</string>
+    <string name="search_insert_suggest">Invoegen in\u00A0zoekopdracht</string>
     <string name="search_clear">Wissen</string>
     <string name="go_to_settings">Open Instellingen</string>
     <string name="my_location">Mijn locatie</string>
@@ -42,19 +42,19 @@
     <!-- M13: settings screen -->
     <string name="settings">Instellingen</string>
     <string name="map">Kaart</string>
-    <string name="settings_open_cluster_previews">Grote voorvertoning openen bij tikken op een cluster</string>
+    <string name="settings_open_cluster_previews">Grote voorvertoning openen bij\u00A0tikken op\u00A0een cluster</string>
     <string name="settings_section_gradient_picker">Kleurverloop</string>
     <string name="settings_section_pastvu">PastVu</string>
     <string name="settings_view_pastvu_website">Bekijk de PastVu-website</string>
     <string name="settings_pastvu_rules">PastVu-regels</string>
     <string name="settings_pastvu_api_footer">Rewind gebruikt de PastVu-API om foto\'s en schilderijen op te halen</string>
-    <string name="settings_pastvu_thanks_footer">Deze app zou niet bestaan zonder PastVu</string>
+    <string name="settings_pastvu_thanks_footer">Deze app zou niet bestaan zonder\u00A0PastVu</string>
     <string name="settings_section_about">Info</string>
     <string name="settings_contact_developer">Neem contact op met de ontwikkelaar</string>
     <string name="settings_view_source_code">Bekijk de broncode</string>
     <string name="settings_privacy_policy">Privacybeleid</string>
-    <string name="settings_made_by">"Gemaakt door "</string>
-    <string name="settings_with_help_from">met een beetje hulp van:</string>
+    <string name="settings_made_by">"Gemaakt door\u00A0"</string>
+    <string name="settings_with_help_from">met\u00A0een beetje hulp van:</string>
 
     <!-- M13: base map style (the floating menu’s scheme/satellite toggle) -->
     <string name="map_type_scheme">Standaard</string>
@@ -64,37 +64,37 @@
     <string name="onboarding_hi">Hoi!</string>
     <string name="onboarding_this_is">"Dit is "</string>
     <string name="onboarding_time_travel_app">Een tijdreisapp</string>
-    <string name="onboarding_get_started">Aan de slag</string>
+    <string name="onboarding_get_started">Aan\u00A0de slag</string>
     <string name="onboarding_lets_see">Daar gaan we!</string>
-    <string name="onboarding_history_near_you_title">Geschiedenis in de buurt</string>
+    <string name="onboarding_history_near_you_title">Geschiedenis in\u00A0de buurt</string>
     <string name="onboarding_history_near_you_description">Bekijk oude foto\'s en schilderijen van\u00A0plekken op\u00A0de\u00A0kaart</string>
     <string name="onboarding_images_saving_title">Bewaar je favorieten</string>
     <string name="onboarding_images_saving_description">Stel een\u00A0collectie samen van\u00A0je mooiste momenten en\u00A0plekken</string>
     <string name="onboarding_comparison_title">Vergelijk toen en nu</string>
-    <string name="onboarding_comparison_description">Gebruik je\u00A0camera om dezelfde plek door de\u00A0tijd te\u00A0vergelijken</string>
+    <string name="onboarding_comparison_description">Gebruik je\u00A0camera om dezelfde plek door\u00A0de\u00A0tijd te\u00A0vergelijken</string>
     <string name="onboarding_street_view_title">Street View</string>
     <string name="onboarding_street_view_description">Bekijk met\u00A0Google Street\u00A0View hoe de\u00A0plek er nu uitziet</string>
     <string name="onboarding_translate_title">Vertalen</string>
-    <string name="onboarding_translate_description">Beschrijvingen in een\u00A0andere taal vertaal je met één\u00A0tik naar je\u00A0eigen taal</string>
-    <string name="onboarding_history_on_a_map">Geschiedenis op de kaart</string>
+    <string name="onboarding_translate_description">Beschrijvingen in\u00A0een\u00A0andere taal vertaal je met\u00A0één\u00A0tik naar\u00A0je\u00A0eigen taal</string>
+    <string name="onboarding_history_on_a_map">Geschiedenis op\u00A0de kaart</string>
     <string name="onboarding_what_do_images_look_like">Hoe zien de afbeeldingen eruit?</string>
     <string name="onboarding_single_image_title">Eén afbeelding</string>
-    <string name="onboarding_single_image_description">Toont de richting. Tik erop om de details van de afbeelding te bekijken</string>
+    <string name="onboarding_single_image_description">Toont de richting. Tik erop om de details van\u00A0de afbeelding te bekijken.</string>
     <string name="onboarding_group_of_images_title">Groep afbeeldingen</string>
-    <string name="onboarding_group_of_images_description">Meerdere afbeeldingen die dicht bij elkaar liggen. Opent een volledige lijst als je erop tikt</string>
-    <string name="onboarding_cluster_of_images_title">Cluster met afbeeldingen</string>
-    <string name="onboarding_cluster_of_images_description">Een grote groep afbeeldingen. Zoom in om ze allemaal te zien</string>
-    <string name="onboarding_date">Elke afbeelding heeft een locatie en een datum. Bij elke datum hoort een kleur</string>
-    <string name="onboarding_pastvu">Rewind gebruikt de PastVu-API om alle historische foto\'s, schilderijen en bijbehorende gegevens op te halen.</string>
-    <string name="onboarding_location">Rewind heeft je locatie nodig om foto\'s en schilderijen bij je in de buurt te laten zien. Zonder locatie kun je de app ook gebruiken</string>
+    <string name="onboarding_group_of_images_description">Meerdere afbeeldingen die dicht bij\u00A0elkaar liggen. Opent een volledige lijst als je erop tikt.</string>
+    <string name="onboarding_cluster_of_images_title">Cluster met\u00A0afbeeldingen</string>
+    <string name="onboarding_cluster_of_images_description">Een grote groep afbeeldingen. Zoom in om ze allemaal te zien.</string>
+    <string name="onboarding_date">Elke afbeelding heeft een locatie en een datum. Bij\u00A0elke datum hoort een kleur.</string>
+    <string name="onboarding_pastvu">Rewind gebruikt de PastVu-API om alle historische foto\'s, schilderijen en bijbehorende gegevens op te halen</string>
+    <string name="onboarding_location">Rewind heeft je locatie nodig om foto\'s en schilderijen bij\u00A0je in\u00A0de buurt te laten zien. Zonder\u00A0locatie kun je de app ook gebruiken.</string>
 
     <!-- M14: then/now comparison -->
     <string name="action_compare">Vergelijk</string>
-    <string name="action_compare_street_view">Vergelijk met Google Street View</string>
-    <string name="saved_to_photos">Bewaard in Foto\'s</string>
+    <string name="action_compare_street_view">Vergelijk met\u00A0Google Street View</string>
+    <string name="saved_to_photos">Bewaard in\u00A0Foto\'s</string>
     <string name="comparison_retake">Opnieuw maken</string>
-    <string name="comparison_style_side_by_side">Naast elkaar</string>
-    <string name="comparison_style_card_on_card">Over elkaar</string>
+    <string name="comparison_style_side_by_side">Naast\u00A0elkaar</string>
+    <string name="comparison_style_card_on_card">Over\u00A0elkaar</string>
     <string name="comparison_zoom_in">Inzoomen</string>
     <string name="comparison_zoom_out">Uitzoomen</string>
 
@@ -108,17 +108,17 @@
     <string name="colorize">Kleur in</string>
     <string name="colorization_model_default">Standaard</string>
     <string name="colorization_model_compact">Compact</string>
-    <string name="colorization_ddcolor_description">Levendige, natuurlijke kleuren. Werkt goed voor de meeste foto\'s.</string>
+    <string name="colorization_ddcolor_description">Levendige, natuurlijke kleuren. Werkt goed voor\u00A0de meeste foto\'s.</string>
     <string name="colorization_eccv16_description">Kleiner en sneller. De kleuren zijn zachter en minder nauwkeurig.</string>
     <!-- Android-only: the download button's a11y label (iOS shows the glyph alone). -->
     <string name="download">Download</string>
     <string name="delete">Verwijder</string>
     <string name="image_colorization">Afbeeldingen inkleuren</string>
     <string name="pick_a_model">Kies een model</string>
-    <string name="colorization_change_later">Je kunt het model later in de instellingen wijzigen</string>
+    <string name="colorization_change_later">Je kunt het model later in\u00A0de instellingen wijzigen</string>
     <string name="colorization_model">Inkleurmodel</string>
-    <string name="colorization_feature_promo">gratis\u00A0| op je apparaat\u00A0| open source</string>
-    <string name="colorization_feature_lead">Geef elke zwart-witfoto kleur in enkele seconden.</string>
+    <string name="colorization_feature_promo">gratis\u00A0| op\u00A0je apparaat\u00A0| open source</string>
+    <string name="colorization_feature_lead">Geef elke zwart-witfoto kleur in\u00A0enkele seconden</string>
     <string name="colorization_feature_free">Gratis, geen account nodig</string>
     <string name="colorization_feature_download_once">Je downloadt het model maar één keer</string>
     <string name="colorization_feature_seconds">Elke foto duurt ongeveer 3–10\u00A0seconden</string>
@@ -126,9 +126,9 @@
     <string name="colorization_no_color">Het lijkt erop dat het model geen kleur heeft kunnen toevoegen. Modellen maken fouten, je kunt een ander model proberen.</string>
     <string name="colorization_only_tint">Het lijkt erop dat de afbeelding niet kleurrijker is geworden. Modellen maken fouten, je kunt een ander model proberen.</string>
     <string name="onboarding_colorization_title">Afbeeldingen inkleuren</string>
-    <string name="onboarding_colorization_description">Geef zwart-witfoto\'s kleur, direct op je apparaat. Gratis, geen account nodig.</string>
+    <string name="onboarding_colorization_description">Geef zwart-witfoto\'s kleur, direct op\u00A0je apparaat. Gratis, geen account nodig.</string>
     <string name="hint_widen_years">Probeer een groter jarenbereik</string>
-    <string name="hint_switch_to_photos">Probeer over te schakelen naar foto\'s</string>
+    <string name="hint_switch_to_photos">Probeer over te schakelen naar\u00A0foto\'s</string>
     <string name="hint_move_or_zoom_out">Probeer de kaart te verschuiven of uit te zoomen</string>
     <string name="placeholder_nothing_in_sight">Niets te zien</string>
     <string name="placeholder_all_quiet">Het is hier stil</string>
@@ -136,5 +136,5 @@
     <string name="placeholder_nothing_found">Nog niets gevonden</string>
     <string name="placeholder_no_traces">Nog geen sporen</string>
     <string name="placeholder_nothing_to_show">Nog niets om te tonen</string>
-    <string name="placeholder_nothing_from_this_time">Niets uit deze tijd</string>
+    <string name="placeholder_nothing_from_this_time">Niets uit\u00A0deze tijd</string>
 </resources>
