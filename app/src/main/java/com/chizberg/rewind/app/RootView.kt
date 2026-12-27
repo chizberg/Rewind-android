@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.displayCutout
@@ -55,8 +56,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -76,10 +79,12 @@ import com.chizberg.rewind.features.settings.ui.SettingsView
 import com.chizberg.rewind.ui.FloatingSurface
 import com.chizberg.rewind.ui.HideStatusBar
 import com.chizberg.rewind.ui.LocalTabBarInset
+import com.chizberg.rewind.ui.LocalTabBarSide
 import com.chizberg.rewind.ui.NavigatorLayers
 import com.chizberg.rewind.ui.Overlay
 import com.chizberg.rewind.ui.OverlayBand
 import com.chizberg.rewind.ui.OverlayHost
+import com.chizberg.rewind.ui.TabBarSide
 import com.chizberg.rewind.ui.isCompactHeight
 import com.chizberg.rewind.ui.verticalHingeStart
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -161,11 +166,13 @@ fun RootView(modifier: Modifier = Modifier) {
             modifier = modifier,
             base = {
                 val tabStates = rememberSaveableStateHolder()
+                val tabBarLayout = tabBarLayout()
                 Scaffold(
                     containerColor = Color.Transparent,
                     contentWindowInsets = WindowInsets(0),
                     bottomBar = {
                         TabBar(
+                            layout = tabBarLayout,
                             selected = appState.selectedTab,
                             onSelect = { graph.appModel(AppAction.SelectTab(it)) },
                             modifier = Modifier.fillMaxWidth(),
@@ -181,6 +188,7 @@ fun RootView(modifier: Modifier = Modifier) {
                     ) {
                         CompositionLocalProvider(
                             LocalTabBarInset provides padding.calculateBottomPadding(),
+                            LocalTabBarSide provides tabBarLayout.side,
                         ) {
                             RewindMap(
                                 mapModel = graph.mapModel,
@@ -339,12 +347,15 @@ private fun AppTab.icon(selected: Boolean): ImageVector =
         AppTab.Settings -> if (selected) Icons.Rounded.Settings else Icons.Outlined.Settings
     }
 
+private class TabBarLayout(
+    val insets: WindowInsets,
+    val mapStart: Dp,
+    val maxWidth: Dp,
+    val side: TabBarSide,
+)
+
 @Composable
-private fun TabBar(
-    selected: AppTab,
-    onSelect: (AppTab) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun tabBarLayout(): TabBarLayout {
     val compactHeight = isCompactHeight()
     val insets =
         WindowInsets.systemBars
@@ -352,18 +363,31 @@ private fun TabBar(
             .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
     val startInset = insets.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current)
     val mapStart = verticalHingeStart()?.let { (it - startInset).coerceAtLeast(0.dp) } ?: 0.dp
+    val endInset = insets.asPaddingValues().calculateEndPadding(LocalLayoutDirection.current)
+    val space = LocalWindowInfo.current.containerDpSize.width - startInset - endInset - mapStart
+    val maxWidth = (if (compactHeight) StartItemWidth else ItemWidth) * AppTab.entries.size
+    val side = (space - minOf(maxWidth + TabBarMargin * 2, space)) / 2 + TabBarMargin
+    val bottom = insets.asPaddingValues().calculateBottomPadding() + TabBarMargin
+    return TabBarLayout(insets, mapStart, maxWidth, TabBarSide(side, bottom))
+}
+
+@Composable
+private fun TabBar(
+    layout: TabBarLayout,
+    selected: AppTab,
+    onSelect: (AppTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val compactHeight = isCompactHeight()
     FloatingSurface(
         shape = CircleShape,
         modifier =
             modifier
-                .windowInsetsPadding(insets)
-                .padding(start = mapStart)
+                .windowInsetsPadding(layout.insets)
+                .padding(start = layout.mapStart)
                 .wrapContentWidth()
-                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-                .widthIn(
-                    max =
-                        (if (compactHeight) StartItemWidth else ItemWidth) * AppTab.entries.size,
-                ),
+                .padding(start = TabBarMargin, end = TabBarMargin, bottom = TabBarMargin)
+                .widthIn(max = layout.maxWidth),
     ) {
         Row(Modifier.padding(4.dp).fillMaxWidth().selectableGroup()) {
             val colors = ShortNavigationBarItemDefaults.colors()
@@ -429,3 +453,4 @@ private fun TabBar(
 
 private val ItemWidth = 96.dp
 private val StartItemWidth = 136.dp
+private val TabBarMargin = 16.dp

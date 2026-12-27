@@ -1,5 +1,6 @@
 package com.chizberg.rewind.features.settings.ui
 
+import android.graphics.drawable.AdaptiveIconDrawable
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
@@ -27,6 +28,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -51,6 +53,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -376,6 +381,19 @@ private fun IconPicker(
     selected: AppIcon,
     onSelect: (AppIcon) -> Unit,
 ) {
+    val resources = LocalResources.current
+    val theme = LocalContext.current.theme
+    val highlightShape =
+        remember {
+            val drawable = ResourcesCompat.getDrawable(resources, R.mipmap.ic_launcher, theme)
+            val mask = (drawable as AdaptiveIconDrawable).iconMask.asComposePath()
+            GenericShape { size, _ ->
+                val bounds = mask.getBounds()
+                val scale = size.width / bounds.width
+                addPath(mask, -bounds.topLeft)
+                transform(Matrix().apply { scale(scale, scale) })
+            }
+        }
     Row(
         modifier =
             Modifier
@@ -388,6 +406,7 @@ private fun IconPicker(
             IconView(
                 icon = icon,
                 isSelected = icon == selected,
+                highlightShape = highlightShape,
                 modifier =
                     Modifier.selectable(
                         selected = icon == selected,
@@ -403,6 +422,7 @@ private fun IconPicker(
 private fun IconView(
     icon: AppIcon,
     isSelected: Boolean,
+    highlightShape: Shape,
     modifier: Modifier = Modifier,
 ) {
     val resources = LocalResources.current
@@ -428,7 +448,7 @@ private fun IconView(
                     .scale(highlight)
                     .background(
                         MaterialTheme.colorScheme.primary,
-                        RoundedCornerShape(IconHighlightCorner),
+                        highlightShape,
                     ),
             )
             Image(
@@ -592,7 +612,6 @@ private val IconPickerPadding = 12.dp
 private val IconPickerSpacing = 8.dp
 private val IconPreviewSize = 80.dp
 private val IconPreviewPadding = 5.dp
-private val IconHighlightCorner = 26.dp
 private const val ICON_ANIMATION_MILLIS = 300
 
 /** On a wide screen the list stops growing and stays a readable column (foundation's rule). */
