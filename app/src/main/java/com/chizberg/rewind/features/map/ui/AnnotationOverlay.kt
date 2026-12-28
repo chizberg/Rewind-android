@@ -1,12 +1,13 @@
 package com.chizberg.rewind.features.map.ui
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LongState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.asImageBitmap
@@ -17,9 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.tracing.trace
-import com.chizberg.rewind.domain.Coordinate
 import com.chizberg.rewind.domain.GradientScheme
-import com.chizberg.rewind.domain.Region
 import com.chizberg.rewind.features.map.AnnotationValue
 import com.chizberg.rewind.features.map.Mercator
 import com.chizberg.rewind.features.map.coordinate
@@ -27,29 +26,24 @@ import com.google.maps.android.compose.CameraPositionState
 import kotlin.math.round
 import kotlin.math.roundToInt
 
-// Compose (and pay for) only annotations within this multiple of the visible span. The region is
-// the one from the last camera idle — stale during a fling — so the extra half-viewport per side
-// covers what a pan can reveal before the next idle reprojects and reloads.
-private const val CULL_SPAN_MULTIPLIER = 2.0
-
 /**
  * The annotation layer, drawn as real Composables **on top of** the [GoogleMap] surface (a sibling,
  * not map markers). Google Maps markers are GPU bitmaps the SDK can only fade/rotate, never scale;
- * to reproduce iOS's MKAnnotationView scale-pop (0.01→1) we place each annotation ourselves and
- * animate its `graphicsLayer` scale (see AnnotationAnimator.kt). Icon bitmaps are produced and
- * delivered by [AnnotationIconPipeline]. Both are Android-only performance infrastructure kept out
- * of this file so it stays structurally close to the iOS annotation views.
+ * to reproduce iOS's MKAnnotationView scale-pop (0.01→1) the overlay draws each annotation while
+ * it animates and scales its `graphicsLayer` (see AnnotationAnimator.kt); a settled annotation is
+ * drawn by its map marker instead, so it never lags the map. The overlay keeps drawing a finished
+ * appear or an icon swap for 0.3s more, since the SDK shows both late; an exit drops the marker in
+ * the frame the overlay resumes drawing. Every annotation stays composed here: this is where its
+ * icon is produced (by [AnnotationIconPipeline]) and published to [PresenceEntry.icon] for the
+ * marker. Both are Android-only infrastructure kept out of this file so it stays structurally
+ * close to the iOS annotation views.
  *
  * Placement is one parent [Layout] whose placement block re-runs on every camera move, reading
- * [CameraPositionState.position] **once** and positioning all children with pure [Mercator] math —
- * no `Projection`/`toScreenLocation` (each is a Play-services round-trip plus allocations, and
- * per-marker-per-frame they were the audited cause of pan jank). Exact while rotation and tilt are
- * disabled. On fast flings a ~1-frame lag between the map surface and the overlay is possible;
- * acceptable trade for parity animations.
- *
- * Only annotations inside [region] ×[CULL_SPAN_MULTIPLIER] are composed at all — off-screen ones
- * must not pay composition, placement, or animation costs (state itself is bounded separately by
- * eviction in LocalClustering).
+ * [CameraPositionState.position] **once** and positioning the animating children with pure
+ * [Mercator] math — no `Projection`/`toScreenLocation` (each is a Play-services round-trip plus
+ * allocations, and per-marker-per-frame they were the audited cause of pan jank). Exact while
+ * rotation and tilt are disabled. On fast flings an animating annotation may lag the map surface
+ * by ~1 frame for the 0.2s it animates.
  *
  * Enter/exit: [rememberAnnotationPresence] keeps a departed annotation composed until its shrink
  * finishes (Compose would otherwise drop it instantly, killing the exit animation). Identity is by
@@ -57,9 +51,8 @@ private const val CULL_SPAN_MULTIPLIER = 2.0
  * a reload keep their view and do **not** re-animate — mirroring iOS reusing views by identity.
  */
 @Composable
-fun AnnotationOverlay(
-    annotations: List<AnnotationValue>,
-    region: Region,
+internal fun AnnotationOverlay(
+    presence: AnnotationPresence,
     cameraPositionState: CameraPositionState,
     scheme: GradientScheme,
     maxRange: IntRange,
@@ -71,12 +64,6 @@ fun AnnotationOverlay(
     // overlay must shift its own center up by the same amount, or every marker sits B/2 too low.
     contentPaddingBottom: Dp = 0.dp,
 ) {
-    val keep = remember(region) { region.expanded(CULL_SPAN_MULTIPLIER) }
-    val visible =
-        remember(annotations, keep) {
-            annotations.filter { keep.contains(it.coordinate()) }
-        }
-    val presence = rememberAnnotationPresence(visible, keep)
     Layout(
         content = {
             presence.entries.forEach { entry ->
@@ -93,7 +80,11 @@ fun AnnotationOverlay(
         },
         modifier = modifier.fillMaxSize(),
     ) { measurables, constraints ->
-        val placeables = measurables.map { it.measure(Constraints()) }
+        val placed =
+            measurables.mapNotNull { measurable ->
+                val entry = measurable.layoutId as? PresenceEntry
+                if (entry?.animating == true) entry to measurable.measure(Constraints()) else null
+            }
         // Screen point where the map draws the camera target: horizontally centered, but raised by
         // half the bottom padding to match Google Maps' padded-viewport center.
         val centerY = (constraints.maxHeight - contentPaddingBottom.toPx()) / 2f
@@ -113,9 +104,8 @@ fun AnnotationOverlay(
                 val world = Mercator.worldSize(zoom) * density
                 val camX = Mercator.worldX(camera.target.longitude, zoom) * density
                 val camY = Mercator.worldY(camera.target.latitude, zoom) * density
-                placeables.forEachIndexed { index, placeable ->
-                    val coordinate =
-                        measurables[index].layoutId as? Coordinate ?: return@forEachIndexed
+                placed.forEach { (entry, placeable) ->
+                    val coordinate = entry.value.coordinate()
                     // Wrap the x-delta to the nearest world copy so markers just across the
                     // antimeridian sit beside the camera, not a full world width away.
                     var dx = Mercator.worldX(coordinate.longitude, zoom) * density - camX
@@ -133,7 +123,7 @@ fun AnnotationOverlay(
 }
 
 /**
- * A single scale-animated annotation view. Its coordinate travels to the parent [Layout] via
+ * A single scale-animated annotation view. Its entry travels to the parent [Layout] via
  * [Modifier.layoutId]; the parent owns all positioning, the animator owns the scale.
  */
 @Composable
@@ -147,27 +137,29 @@ private fun AnnotationMarker(
     val annotation = entry.value
     // No pointer input here — the marker must be touch-transparent. A `pointerInput` on this
     // Compose overlay (a sibling *above* the GoogleMap AndroidView) swallows the gesture stream
-    // before the map's SurfaceView sees it, so a swipe begun on a marker can never pan the map —
-    // and no amount of "don't consume the down" hands a mid-gesture drag back to the interop view.
-    // Taps are instead resolved by the map itself via `onMapClick` (see RewindMap.pickAnnotation),
-    // which the SDK fires only for a tap, never a drag — so drags reach the map and pan cleanly.
+    // before the map sees it, so a swipe begun on a marker can never pan the map — and no amount
+    // of "don't consume the down" hands a mid-gesture drag back to the interop view. Taps are
+    // resolved by the annotation's own map marker (see RewindMap.AnnotationMarkers), which the SDK
+    // fires only for a tap, never a drag — so drags reach the map and pan cleanly.
     Box(
         Modifier
-            .layoutId(annotation.coordinate())
+            .layoutId(entry)
             .presenceScale(entry, frameTimeMs),
     ) {
-        AnnotationContent(annotation, scheme, maxRange, iconPipeline)
+        AnnotationContent(entry, annotation, scheme, maxRange, iconPipeline)
     }
 }
 
 /**
  * What each annotation kind looks like — the counterpart of iOS's three annotation views
  * (Image/Merged/Cluster). Resolves the year tint, asks [iconPipeline] for the bitmap (1:1 pixel
- * size), and shows it; direction is a GPU-layer rotation, not baked into the bitmap (one cached
- * upright pin per tint serves every angle — baking multiplied cache keys ×360).
+ * size), publishes it for the map marker, and shows it; direction is a GPU-layer rotation, not
+ * baked into the bitmap (one cached upright pin per tint serves every angle — baking multiplied
+ * cache keys ×360). The pin's title is read out by its map marker, not here.
  */
 @Composable
 private fun AnnotationContent(
+    entry: PresenceEntry,
     annotation: AnnotationValue,
     scheme: GradientScheme,
     maxRange: IntRange,
@@ -180,11 +172,7 @@ private fun AnnotationContent(
             val foreground = scheme.foreground(tint)
             val angle = image.dir?.angleDegrees ?: 0f
             iconPipeline.pinIcon(tint, foreground)?.let {
-                Image(
-                    bitmap = it.asImageBitmap(),
-                    contentDescription = image.title,
-                    modifier = if (angle == 0f) Modifier else Modifier.rotate(angle),
-                )
+                AnnotationImage(entry, it, angle)
             }
         }
 
@@ -199,7 +187,7 @@ private fun AnnotationContent(
                 )
             val foreground = scheme.foreground(tint)
             iconPipeline.bubbleIcon(tint, foreground, cluster.images.size)?.let {
-                Image(bitmap = it.asImageBitmap(), contentDescription = null)
+                AnnotationImage(entry, it)
             }
         }
 
@@ -208,8 +196,28 @@ private fun AnnotationContent(
             val tint = scheme.color(cluster.preview.date.year, maxRange)
             val foreground = scheme.foreground(tint)
             iconPipeline.clusterIcon(cluster, tint, foreground)?.let {
-                Image(bitmap = it.asImageBitmap(), contentDescription = null)
+                AnnotationImage(entry, it)
             }
         }
     }
+}
+
+@Composable
+private fun AnnotationImage(
+    entry: PresenceEntry,
+    icon: Bitmap,
+    angle: Float = 0f,
+) {
+    SideEffect {
+        if (entry.onMap && entry.icon !== icon) {
+            entry.animating = true
+            entry.startMs = -1
+        }
+        entry.icon = icon
+    }
+    Image(
+        bitmap = icon.asImageBitmap(),
+        contentDescription = null,
+        modifier = if (angle == 0f) Modifier else Modifier.rotate(angle),
+    )
 }

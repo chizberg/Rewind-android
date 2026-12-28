@@ -87,7 +87,7 @@ class AnnotationIconFactory(
         shadow: RgbaColor,
     ): Bitmap =
         cached(IconKey(IconType.IMAGE, tint.argb, shadow.argb, 0)) {
-            drawImagePin(tint, shadow)
+            drawImagePin(tint, shadow).paddedToTapTarget()
         }
 
     /** A tinted capsule carrying a [count] — used for both local clusters and overlap bubbles. */
@@ -98,6 +98,7 @@ class AnnotationIconFactory(
     ): Bitmap =
         cached(IconKey(IconType.BUBBLE, tint.argb, foreground.argb, count)) {
             drawPill(count.toString(), tint, foreground, PILL_TEXT_DP, PILL_PAD_H_DP, PILL_PAD_V_DP)
+                .paddedToTapTarget()
         }
 
     /**
@@ -180,6 +181,17 @@ class AnnotationIconFactory(
                 Bitmap.Config.ARGB_8888,
             )
         return bmp to Canvas(bmp)
+    }
+
+    private fun Bitmap.paddedToTapTarget(): Bitmap {
+        val side = ceil(px(TAP_TARGET_DP)).toInt()
+        val padX = ((side - width + 1) / 2).coerceAtLeast(0)
+        val padY = ((side - height + 1) / 2).coerceAtLeast(0)
+        if (padX == 0 && padY == 0) return this
+        val (bmp, canvas) = newBitmap((width + padX * 2).toFloat(), (height + padY * 2).toFloat())
+        canvas.drawBitmap(this, padX.toFloat(), padY.toFloat(), null)
+        recycle()
+        return bmp
     }
 
     /**
@@ -356,6 +368,10 @@ class AnnotationIconFactory(
         const val PIN_SHADOW_RADIUS_DP = 3.5f
         const val PIN_SHADOW_DY_DP = 1.5f
         const val PIN_SHADOW_ALPHA = 0.35
+
+        // The 48dp Material touch target: the pin (20×26) and a small capsule are too small to tap,
+        // and their map marker's bounds are the tappable area. Server clusters are 60dp already.
+        const val TAP_TARGET_DP = 48f
 
         // Local cluster capsule (iOS MergedAnnotationView paddings (7,5)).
         const val PILL_TEXT_DP = 15f

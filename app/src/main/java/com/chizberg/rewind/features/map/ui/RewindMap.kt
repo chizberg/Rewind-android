@@ -1,6 +1,5 @@
 package com.chizberg.rewind.features.map.ui
 
-import android.graphics.Bitmap
 import android.graphics.Point
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -44,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
@@ -74,14 +74,12 @@ import com.chizberg.rewind.features.map.PreviewsLayout
 import com.chizberg.rewind.features.map.SidebarVisibility
 import com.chizberg.rewind.features.map.ToolbarKind
 import com.chizberg.rewind.features.map.coordinate
-import com.chizberg.rewind.features.map.key
 import com.chizberg.rewind.ui.LocalTabBarInset
 import com.chizberg.rewind.ui.LocalTabBarSide
 import com.chizberg.rewind.ui.isCompactHeight
 import com.chizberg.rewind.ui.verticalHingeStart
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.Projection
-import com.google.android.gms.maps.model.BitmapDescriptor
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
@@ -117,20 +115,14 @@ private const val INITIAL_ZOOM = 3f
 // Server-cluster thumbnail render size in dp (mirrors AnnotationIconFactory's 60dp frame).
 private const val SERVER_CLUSTER_DP = 60f
 
-// Side (dp) of the invisible tap-target marker for pins and local clusters — the 48dp Material touch
-// target, since the visible pin (20×26) is too small to tap. Server clusters use their own 60dp icon
-// size instead, so a tap anywhere on the visible thumbnail lands. Identity is still resolved exactly
-// by the SDK (bounds + z-order); this only sets how large the tappable area is.
-private const val TAP_TARGET_DP = 48f
-
 // How much a cluster tap zooms in, centred on the cluster (iOS MapModel: `currentZoom + 1`).
 private const val CLUSTER_ZOOM_STEP = 1f
 
 /**
  * The map surface. Port of iOS `RewindMap`. Each camera idle hands the visible region + zoom to
  * [mapModel], which debounces, loads, clusters, and cancels in-flight loads; the map renders
- * `state.annotations` declaratively via [AnnotationOverlay] (Composables on top of the map, not SDK
- * markers, so they scale-pop in/out like iOS). Models and the shared Coil [imageLoader] are owned by
+ * `state.annotations` declaratively as SDK markers ([AnnotationMarkers]) that scale-pop in/out
+ * like iOS via [AnnotationOverlay]. Models and the shared Coil [imageLoader] are owned by
  * [com.chizberg.rewind.app.AppGraph] and injected here; tapping an annotation or a sheet card is
  * routed up via [onAnnotationClick] / [onImageClick]. [focusRequests] recenters the camera (the
  * Android stand-in for iOS `focusOn`).
@@ -189,6 +181,7 @@ fun RewindMap(
             )
         }
     val maxRange = state.filters.imageKind.maxRange
+    val presence = rememberAnnotationPresence(annotations, state.region)
 
     val windowPxWidth by rememberUpdatedState(windowPx.width)
     // Camera idle (movement stopped + projection ready) → feed the region + zoom to the reducer.
@@ -417,20 +410,11 @@ fun RewindMap(
                 }
                 overlayStart = mapStartPadding
             }
-            // Invisible SDK markers, one per annotation, are the tap targets: the SDK hit-tests them
-            // natively (exact bounds + z-order, no guessing) and never blocks a map drag, so a swipe
-            // begun on a marker pans while a tap selects. The visible, animated icons stay in the
-            // Compose overlay above; these carry no pixels, only clicks.
-            AnnotationHitTargets(
-                annotations = annotations,
-                density = density,
-                onAnnotationClick = onAnnotationTapped,
-            )
+            AnnotationMarkers(presence = presence, onAnnotationClick = onAnnotationTapped)
         }
         // Annotations sit above the map surface, projected onto it (see AnnotationOverlay).
         AnnotationOverlay(
-            annotations = annotations,
-            region = state.region,
+            presence = presence,
             cameraPositionState = cameraPositionState,
             scheme = scheme,
             maxRange = maxRange,
@@ -604,44 +588,46 @@ private fun Projection.fullWidthBounds(width: Int): LatLngBounds {
 }
 
 /**
- * One transparent SDK marker per annotation, positioned at its coordinate — the map's native,
- * exact tap targets. The SDK owns hit-testing (bounds + z-order) and fires [onAnnotationClick] on a
- * tap; a drag begun on a marker is never claimed, so the map still pans. The markers carry no
- * pixels — the visible, animated icons live in the Compose overlay above (see [AnnotationOverlay]).
- *
- * Kept off the file's iOS-parallel path deliberately: this is Android infrastructure for the
- * native-selection divergence, sitting inside the [GoogleMap] content where BitmapDescriptors are
- * safe to build (the SDK is initialised by the time this composes).
+ * One SDK marker per annotation, showing the icon its overlay view produced (see
+ * [AnnotationOverlay]). The SDK owns hit-testing (bounds + z-order) and fires [onAnnotationClick]
+ * on a tap; a drag begun on a marker is never claimed, so the map still pans. An exiting
+ * annotation has no marker, so a tap reaches whatever lies beneath.
  */
 @Composable
 @GoogleMapComposable
-private fun AnnotationHitTargets(
-    annotations: List<AnnotationValue>,
-    density: Float,
+private fun AnnotationMarkers(
+    presence: AnnotationPresence,
     onAnnotationClick: (AnnotationValue) -> Unit,
 ) {
-    // One shared descriptor per size: the 60dp server-cluster thumbnail, and a 48dp touch target
-    // for the smaller pins and local clusters. Anchored centre to match the overlay's placement.
-    val clusterIcon = remember(density) { transparentIcon((SERVER_CLUSTER_DP * density).toInt()) }
-    val pinIcon = remember(density) { transparentIcon((TAP_TARGET_DP * density).toInt()) }
-    annotations.forEach { annotation ->
-        key(annotation.key()) {
-            Marker(
-                state = rememberUpdatedMarkerState(annotation.coordinate().toLatLng()),
-                icon = if (annotation is AnnotationValue.Cluster) clusterIcon else pinIcon,
-                anchor = Offset(0.5f, 0.5f),
-                onClick = {
-                    onAnnotationClick(annotation)
-                    true
-                },
-            )
+    val clusterLabel = stringResource(R.string.cluster)
+    presence.entries.forEach { entry ->
+        key(entry.key) {
+            AnnotationMapMarker(entry, clusterLabel, onAnnotationClick)
         }
     }
 }
 
-/** A fully transparent square [BitmapDescriptor] of [sizePx] — an invisible marker with real bounds. */
-private fun transparentIcon(sizePx: Int): BitmapDescriptor {
-    val side = sizePx.coerceAtLeast(1)
-    val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
-    return BitmapDescriptorFactory.fromBitmap(bitmap)
+@Composable
+@GoogleMapComposable
+private fun AnnotationMapMarker(
+    entry: PresenceEntry,
+    clusterLabel: String,
+    onAnnotationClick: (AnnotationValue) -> Unit,
+) {
+    val icon = entry.icon
+    if (icon == null || entry.exiting) return
+    val annotation = entry.value
+    Marker(
+        state = rememberUpdatedMarkerState(annotation.coordinate().toLatLng()),
+        contentDescription = annotation.image?.title ?: clusterLabel,
+        alpha = if (entry.onMap) 1f else 0f,
+        anchor = Offset(0.5f, 0.5f),
+        icon = remember(icon) { BitmapDescriptorFactory.fromBitmap(icon) },
+        rotation = annotation.image?.dir?.angleDegrees ?: 0f,
+        zIndex = entry.z,
+        onClick = {
+            onAnnotationClick(annotation)
+            true
+        },
+    )
 }
