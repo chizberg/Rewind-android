@@ -73,7 +73,8 @@ private const val PASTVU_URL = "https://pastvu.com"
 private const val PASTVU_RULES_URL = "https://docs.pastvu.com/en/rules"
 private const val CONTACT_URL = "mailto:a.chizberg@proton.me"
 private const val REPO_URL = "https://github.com/chizberg/Rewind"
-private const val PRIVACY_POLICY_URL = "https://github.com/chizberg/Rewind/blob/main/privacy.md"
+private const val PRIVACY_POLICY_URL =
+    "https://github.com/chizberg/Rewind-android/blob/main/privacy.md"
 
 /**
  * Builds the settings reducer. Port of iOS `makeSettingsViewModel`.
