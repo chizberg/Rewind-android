@@ -97,7 +97,7 @@
     <!-- M14: then/now comparison -->
     <string name="action_compare">Vergelijk</string>
     <string name="action_compare_street_view">Vergelijk met\u00A0Google Street View</string>
-    <string name="saved_to_photos">Bewaard in\u00A0Foto\'s</string>
+    <string name="saved_to_photos">Bewaard in\u00A0je galerij</string>
     <string name="comparison_retake">Opnieuw maken</string>
     <string name="comparison_style_side_by_side">Naast\u00A0elkaar</string>
     <string name="comparison_style_card_on_card">Over\u00A0elkaar</string>

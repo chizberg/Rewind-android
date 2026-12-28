@@ -97,7 +97,7 @@
     <!-- M14: then/now comparison -->
     <string name="action_compare">Uporedi</string>
     <string name="action_compare_street_view">Uporedi sa\u00A0Google Street View</string>
-    <string name="saved_to_photos">Sačuvano u\u00A0Fotografije</string>
+    <string name="saved_to_photos">Sačuvano u\u00A0galeriju</string>
     <string name="comparison_retake">Slikaj ponovo</string>
     <string name="comparison_style_side_by_side">Jedno pored\u00A0drugog</string>
     <string name="comparison_style_card_on_card">Kartica na\u00A0kartici</string>

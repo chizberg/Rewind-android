@@ -97,7 +97,7 @@
     <!-- M14: then/now comparison -->
     <string name="action_compare">Comparer</string>
     <string name="action_compare_street_view">Comparer avec\u00A0Google Street View</string>
-    <string name="saved_to_photos">Enregistré dans\u00A0Photos</string>
+    <string name="saved_to_photos">Enregistré dans\u00A0la galerie</string>
     <string name="comparison_retake">Reprendre</string>
     <string name="comparison_style_side_by_side">Côte à\u00A0côte</string>
     <string name="comparison_style_card_on_card">Carte sur\u00A0carte</string>
