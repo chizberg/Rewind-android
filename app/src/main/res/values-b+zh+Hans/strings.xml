@@ -97,7 +97,7 @@
     <!-- M14: then/now comparison -->
     <string name="action_compare">对比</string>
     <string name="action_compare_street_view">与Google街景对比</string>
-    <string name="saved_to_photos">已保存到“照片”</string>
+    <string name="saved_to_photos">已保存到相册</string>
     <string name="comparison_retake">重拍</string>
     <string name="comparison_style_side_by_side">并排</string>
     <string name="comparison_style_card_on_card">卡片叠放</string>

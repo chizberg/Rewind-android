@@ -97,7 +97,7 @@
     <!-- M14: then/now comparison -->
     <string name="action_compare">Porównaj</string>
     <string name="action_compare_street_view">Porównaj ze\u00A0Street\u00A0View</string>
-    <string name="saved_to_photos">Zapisano w\u00A0Zdjęciach</string>
+    <string name="saved_to_photos">Zapisano w\u00A0galerii</string>
     <string name="comparison_retake">Zrób ponownie</string>
     <string name="comparison_style_side_by_side">Obok\u00A0siebie</string>
     <string name="comparison_style_card_on_card">Karta na\u00A0karcie</string>
