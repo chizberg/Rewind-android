@@ -7,10 +7,12 @@
  * `UIView.transform`), ONE frame ticker drives every marker. An Animatable per marker meant N
  * coroutine resumptions and N snapshot writes every frame, which alone stuttered the appear
  * animation when a dense load composed hundreds of markers at once. Entries own no coroutines;
- * each marker's scale is a pure function of the shared frame time.
+ * each marker's scale is a pure function of the shared frame time. A finished appear hands the
+ * annotation over to its map marker (see AnnotationOverlay).
  */
 package com.chizberg.rewind.features.map.ui
 
+import android.graphics.Bitmap
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,21 +61,31 @@ private const val ADDITIONS_PER_FRAME = 8
  */
 private const val UPDATES_PER_FRAME = 16
 
+// Compose (and pay for) only annotations within this multiple of the visible span. The region is
+// the one from the last camera idle — stale during a fling — so the extra half-viewport per side
+// covers what a pan can reveal before the next idle reprojects and reloads.
+private const val CULL_SPAN_MULTIPLIER = 2.0
+
+private const val HANDOFF_MS = 300
+
 /**
- * One tracked annotation view: its stable [key], the latest model, and its enter/exit animation
- * state. Only [value] and [animating] are snapshot state (composition reads the former, draw
- * gates on the latter); the rest are plain fields touched solely on the main thread by the
- * reconciler and the ticker.
+ * One tracked annotation view: its stable [key], the latest model, its enter/exit animation
+ * state, and its [icon], [onMap] visibility and [z] for the map marker. Snapshot state is what
+ * composition, layout or the ticker's sleep reads; the rest are plain fields touched solely on
+ * the main thread by the reconciler and the ticker.
  */
 internal class PresenceEntry(
     val key: String,
     value: AnnotationValue,
+    val z: Float,
 ) {
     var value by mutableStateOf(value)
     var animating by mutableStateOf(true)
+    var onMap by mutableStateOf(false)
+    var icon by mutableStateOf<Bitmap?>(null)
 
     /** Whether the entry is shrinking out; removed by the ticker once the shrink completes. */
-    var exiting = false
+    var exiting by mutableStateOf(false)
 
     /** Scale the current animation run started from (mid-flight reversals resume seamlessly). */
     var startScale = SUPER_SMALL
@@ -101,6 +113,10 @@ internal class PresenceEntry(
         target = newTarget
         animating = true
     }
+
+    fun needsFrames(nowMs: Long): Boolean =
+        animating &&
+            (exiting || icon != null || startMs < 0 || nowMs - startMs < ANIM_DURATION_MS)
 }
 
 /**
@@ -113,37 +129,48 @@ internal class AnnotationPresence {
 
     /** Last ticker frame time; every animating marker derives its scale from it in draw. */
     val frameTimeMs = mutableLongStateOf(0L)
+
+    var nextZ = 0f
+
+    fun needsFrames() = entries.any { it.needsFrames(frameTimeMs.longValue) }
 }
 
 /**
- * Reconciles [annotations] into a presence list that also holds annotations that have left the
- * source but are still animating out. New keys are appended (they enter from [SUPER_SMALL]);
- * vanished keys begin their shrink if still near the viewport — ones culled beyond [keep] are
+ * Reconciles the [annotations] within [region] ×[CULL_SPAN_MULTIPLIER] into a presence list that
+ * also holds annotations that have left the source but are still animating out. Off-screen ones
+ * must not pay composition, placement, or animation costs (state itself is bounded separately by
+ * eviction in LocalClustering). New keys are appended (they enter from [SUPER_SMALL]); vanished
+ * keys begin their shrink if still near the viewport — ones culled beyond the kept region are
  * dropped instantly, their exit would play off-screen and only cost frames; a key that reappears
  * mid-exit reverses and grows back.
  *
  * The single ticker below sleeps until something animates, then stamps [AnnotationPresence
- * .frameTimeMs], starts pending runs, settles finished ones, and removes completed exits — for
- * the whole overlay.
+ * .frameTimeMs], starts pending runs, hands finished appears over to the map, and removes
+ * completed exits — for the whole overlay.
  */
 @Composable
 internal fun rememberAnnotationPresence(
     annotations: List<AnnotationValue>,
-    keep: Region,
+    region: Region,
 ): AnnotationPresence {
     val presence = remember { AnnotationPresence() }
-    LaunchedEffect(annotations) {
+    val keep = remember(region) { region.expanded(CULL_SPAN_MULTIPLIER) }
+    val visible =
+        remember(annotations, keep) {
+            annotations.filter { keep.contains(it.coordinate()) }
+        }
+    LaunchedEffect(visible) {
         val added = mutableListOf<PresenceEntry>()
         val updated = mutableListOf<Pair<PresenceEntry, AnnotationValue>>()
         trace("Rewind:reconcile") {
             val entries = presence.entries
             val now = presence.frameTimeMs.longValue
-            val incoming = annotations.associateBy { it.key() }
+            val incoming = visible.associateBy { it.key() }
             val existingByKey = entries.associateBy { it.key }
             incoming.forEach { (key, value) ->
                 val existing = existingByKey[key]
                 when {
-                    existing == null -> added += PresenceEntry(key, value)
+                    existing == null -> added += PresenceEntry(key, value, presence.nextZ++)
                     existing.exiting -> {
                         // Rare reversal (key came back mid-shrink) — cheap, applied immediately
                         // so the regrow starts this frame, not whenever the queue drains.
@@ -160,6 +187,7 @@ internal fun rememberAnnotationPresence(
                 if (keep.contains(entry.value.coordinate())) {
                     if (!entry.exiting) {
                         entry.exiting = true
+                        entry.onMap = false
                         entry.animateTo(SUPER_SMALL, now)
                     }
                 } else {
@@ -191,17 +219,24 @@ internal fun rememberAnnotationPresence(
     }
     LaunchedEffect(presence) {
         while (true) {
-            snapshotFlow { presence.entries.any { it.animating } }.first { it }
-            while (presence.entries.any { it.animating }) {
+            snapshotFlow { presence.needsFrames() }.first { it }
+            while (presence.needsFrames()) {
                 withFrameMillis { now ->
                     trace("Rewind:tick") {
                         presence.frameTimeMs.longValue = now
                         presence.entries.forEach { entry ->
                             if (!entry.animating) return@forEach
-                            if (entry.startMs < 0) {
-                                entry.startMs = now
-                            } else if (now - entry.startMs >= ANIM_DURATION_MS) {
-                                entry.animating = false
+                            val elapsed = now - entry.startMs
+                            when {
+                                entry.startMs < 0 -> entry.startMs = now
+                                entry.onMap -> if (elapsed >= HANDOFF_MS) entry.animating = false
+                                elapsed < ANIM_DURATION_MS -> Unit
+                                entry.exiting -> entry.animating = false
+                                entry.icon != null -> {
+                                    entry.onMap = true
+                                    entry.startScale = 1f
+                                    entry.startMs = now
+                                }
                             }
                         }
                         presence.entries.removeAll { it.exiting && !it.animating }
