@@ -30,12 +30,12 @@ import kotlin.math.min
  * `imageAnnotationIcon.svg` circle+triangle merged into one path — tinted per-year and given a soft
  * drop shadow. The cluster bubble and server disc are still drawn procedurally on a [Canvas].
  *
- * Static icons are keyed by their resolved colours (+ count) and cached in an [LruCache]. Keying
+ * Icons are keyed by their resolved colours (+ count) and cached in an [LruCache] bounded in bytes. Keying
  * by the **resolved ARGB** rather than a year bucket keeps colours exact (no visible quantization)
  * while still bounding entries to the number of distinct on-screen tints. Pin direction is NOT part
  * of the key: rotation is the renderer's job (a free `graphicsLayer` transform), so one upright pin
  * per tint serves every angle instead of multiplying the cache ×360.
- * Server-cluster thumbnails are per-image and not cached here (Coil owns the image cache).
+ * Server-cluster composites are keyed by their preview path as well; Coil owns the raw previews.
  *
  * Thread-safe: the overlay rasterizes icons on background threads (a load landing on camera idle
  * composes dozens of markers at once — drawing their icons on the main thread stuttered the
@@ -52,7 +52,13 @@ class AnnotationIconFactory(
     private val context: Context,
     private val density: Float,
 ) {
-    private val cache = LruCache<IconKey, Bitmap>(CACHE_ENTRIES)
+    private val cache =
+        object : LruCache<IconKey, Bitmap>(CACHE_BYTES) {
+            override fun sizeOf(
+                key: IconKey,
+                value: Bitmap,
+            ): Int = value.allocationByteCount
+        }
 
     /** Padding around the pin so its drop shadow isn't clipped at the bitmap edge. */
     private val pinShadowPad = px(PIN_SHADOW_RADIUS_DP + PIN_SHADOW_DY_DP + 1f)
@@ -67,13 +73,14 @@ class AnnotationIconFactory(
             checkNotNull(ContextCompat.getDrawable(context, R.drawable.ic_image_pin)).mutate()
         }
 
-    private enum class IconType { IMAGE, BUBBLE, SERVER_PLACEHOLDER }
+    private enum class IconType { IMAGE, BUBBLE, SERVER_CLUSTER }
 
     private data class IconKey(
         val type: IconType,
         val tintArgb: Int,
         val foregroundArgb: Int,
         val count: Int,
+        val path: String? = null,
     )
 
     /**
@@ -103,20 +110,17 @@ class AnnotationIconFactory(
 
     /**
      * A server cluster: a ringed disc with a count badge. With [thumbnail] `null` it shows the
-     * translucent tint placeholder; the loaded image then snaps into the same frame. The
-     * placeholder is cached; the thumbnail variant is per-image and built fresh.
+     * translucent tint placeholder; the loaded image then snaps into the same frame. Both are
+     * cached, the composite under the [path] of its preview.
      */
     fun serverClusterBitmap(
+        path: String,
         thumbnail: Bitmap?,
         tint: RgbaColor,
         foreground: RgbaColor,
         count: Int,
     ): Bitmap =
-        if (thumbnail == null) {
-            cached(IconKey(IconType.SERVER_PLACEHOLDER, tint.argb, foreground.argb, count)) {
-                drawServerCluster(null, tint, foreground, count)
-            }
-        } else {
+        cached(serverClusterKey(path.takeIf { thumbnail != null }, tint, foreground, count)) {
             drawServerCluster(thumbnail, tint, foreground, count)
         }
 
@@ -136,12 +140,20 @@ class AnnotationIconFactory(
         count: Int,
     ): Bitmap? = cache.get(IconKey(IconType.BUBBLE, tint.argb, foreground.argb, count))
 
-    /** The already-cached server-cluster placeholder (no thumbnail), or null. */
-    fun cachedServerClusterPlaceholder(
+    /** The already-cached server-cluster composite for [path], or its placeholder for null. */
+    fun cachedServerCluster(
+        path: String?,
         tint: RgbaColor,
         foreground: RgbaColor,
         count: Int,
-    ): Bitmap? = cache.get(IconKey(IconType.SERVER_PLACEHOLDER, tint.argb, foreground.argb, count))
+    ): Bitmap? = cache.get(serverClusterKey(path, tint, foreground, count))
+
+    private fun serverClusterKey(
+        path: String?,
+        tint: RgbaColor,
+        foreground: RgbaColor,
+        count: Int,
+    ) = IconKey(IconType.SERVER_CLUSTER, tint.argb, foreground.argb, count, path)
 
     /** Per-key draw locks for [cached]'s single-flight; entries are dropped once drawn. */
     private val inFlight = ConcurrentHashMap<IconKey, Any>()
@@ -360,7 +372,7 @@ class AnnotationIconFactory(
             )
 
     private companion object {
-        const val CACHE_ENTRIES = 256
+        const val CACHE_BYTES = 48 * 1024 * 1024
         const val COLOR_MAX = 255.0
 
         const val PIN_W_DP = 20f
