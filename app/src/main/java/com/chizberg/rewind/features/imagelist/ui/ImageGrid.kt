@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -77,13 +78,19 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImagePainter
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
 import coil3.toBitmap
 import com.chizberg.rewind.R
 import com.chizberg.rewind.colorization.image.Lab
 import com.chizberg.rewind.domain.GradientScheme
 import com.chizberg.rewind.domain.ModelImage
 import com.chizberg.rewind.features.imagelist.ImageCardTitleStyle
+import com.chizberg.rewind.features.map.ui.LocalRewindImageLoader
 import com.chizberg.rewind.features.map.ui.RewindAsyncImage
+import com.chizberg.rewind.network.ImageQuality
+import com.chizberg.rewind.network.imageUrl
 import com.chizberg.rewind.ui.ImageDateBadge
 import com.chizberg.rewind.ui.theme.RewindSerif
 import com.chizberg.rewind.ui.toArgbImage
@@ -177,11 +184,22 @@ fun ImageCard(
     titleTextStyle: TextStyle = MaterialTheme.typography.bodyLarge,
 ) {
     var titleStyle by remember(image.cid) { mutableStateOf<ImageCardTitleStyle?>(null) }
-    var loaded by remember(image.cid) { mutableStateOf<Bitmap?>(null) }
+    var loaded by remember(image.cid) { mutableStateOf(false) }
     var titleHeight by remember { mutableFloatStateOf(0f) }
+    val context = LocalContext.current
+    val loader = LocalRewindImageLoader.current
     LaunchedEffect(loaded) {
-        val bitmap = loaded ?: return@LaunchedEffect
-        titleStyle = withContext(Dispatchers.Default) { bitmap.titleStyle() }
+        if (!loaded) return@LaunchedEffect
+        val request =
+            ImageRequest
+                .Builder(context)
+                .data(imageUrl(image.imagePath, ImageQuality.Medium))
+                .size(TITLE_SAMPLE_PX)
+                .allowHardware(false)
+                .build()
+        val small =
+            (loader.execute(request) as? SuccessResult)?.image?.toBitmap() ?: return@LaunchedEffect
+        titleStyle = withContext(Dispatchers.Default) { small.titleStyle() }
     }
     val dimming by animateFloatAsState((titleStyle as? ImageCardTitleStyle.Dimmed)?.opacity ?: 0f)
     val titleColor by animateColorAsState(
@@ -209,7 +227,7 @@ fun ImageCard(
             modifier = Modifier.fillMaxSize().graphicsLayer { hideGrayStrip() },
             onState = { state ->
                 isLoading = state is AsyncImagePainter.State.Loading
-                if (state is AsyncImagePainter.State.Success) loaded = state.result.image.toBitmap()
+                if (state is AsyncImagePainter.State.Success) loaded = true
             },
         )
         if (!isLoading && titleHeight > 0f) {
@@ -430,3 +448,5 @@ private val BadgeRadius = 10.dp
 private val TitleBlur = 35.dp
 private val DarkTitle = Color(0xFF262626)
 private val ProgressDelay = 0.5.seconds
+
+private const val TITLE_SAMPLE_PX = 96

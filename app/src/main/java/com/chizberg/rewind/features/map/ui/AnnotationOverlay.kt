@@ -33,10 +33,10 @@ import kotlin.math.roundToInt
  * it animates and scales its `graphicsLayer` (see AnnotationAnimator.kt); a settled annotation is
  * drawn by its map marker instead, so it never lags the map. The overlay keeps drawing a finished
  * appear or an icon swap for 0.3s more, since the SDK shows both late; an exit drops the marker in
- * the frame the overlay resumes drawing. Every annotation stays composed here: this is where its
- * icon is produced (by [AnnotationIconPipeline]) and published to [PresenceEntry.icon] for the
- * marker. Both are Android-only infrastructure kept out of this file so it stays structurally
- * close to the iOS annotation views.
+ * the frame the overlay resumes drawing, and the shrink starts 50ms later. Every annotation stays
+ * composed here: this is where its icon is produced (by [AnnotationIconPipeline]) and published to
+ * [PresenceEntry.icon] for the marker. Both are Android-only infrastructure kept out of this file
+ * so it stays structurally close to the iOS annotation views.
  *
  * Placement is one parent [Layout] whose placement block re-runs on every camera move, reading
  * [CameraPositionState.position] **once** and positioning the animating children with pure
@@ -195,9 +195,8 @@ private fun AnnotationContent(
             val cluster = annotation.value
             val tint = scheme.color(cluster.preview.date.year, maxRange)
             val foreground = scheme.foreground(tint)
-            iconPipeline.clusterIcon(cluster, tint, foreground)?.let {
-                AnnotationImage(entry, it)
-            }
+            val (icon, final) = iconPipeline.clusterIcon(cluster, tint, foreground)
+            icon?.let { AnnotationImage(entry, it, ready = final) }
         }
     }
 }
@@ -207,6 +206,7 @@ private fun AnnotationImage(
     entry: PresenceEntry,
     icon: Bitmap,
     angle: Float = 0f,
+    ready: Boolean = true,
 ) {
     SideEffect {
         if (entry.onMap && entry.icon !== icon) {
@@ -214,6 +214,7 @@ private fun AnnotationImage(
             entry.startMs = -1
         }
         entry.icon = icon
+        entry.ready = ready
     }
     Image(
         bitmap = icon.asImageBitmap(),
