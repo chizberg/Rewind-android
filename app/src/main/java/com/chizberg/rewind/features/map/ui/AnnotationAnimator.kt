@@ -228,7 +228,10 @@ internal fun rememberAnnotationPresence(
                             pending.isNotEmpty() &&
                                 (
                                     pending.all { it.ready } ||
-                                        now - presence.waveSince >= WAVE_WAIT_MS
+                                        (
+                                            now - presence.waveSince >= WAVE_WAIT_MS &&
+                                                pending.all { it.icon != null }
+                                        )
                                 )
                         if (waveStarts) presence.waveSince = -1
                         presence.entries.forEach { entry ->
