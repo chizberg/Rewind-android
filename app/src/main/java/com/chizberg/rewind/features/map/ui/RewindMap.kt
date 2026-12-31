@@ -103,6 +103,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.abs
 
 // Europe and Africa — mirrors the iOS RewindMap `initialRegion`.
 private val InitialRegion =
@@ -183,15 +184,45 @@ fun RewindMap(
             )
         }
     val maxRange = state.filters.imageKind.maxRange
-    val presence = rememberAnnotationPresence(annotations, state.region)
-
     val windowPxWidth by rememberUpdatedState(windowPx.width)
+    val presenceWindow = remember { mutableStateOf(Region(state.region.center, Span(0.0, 0.0))) }
+    LaunchedEffect(cameraPositionState) {
+        var windowZoom = Float.NEGATIVE_INFINITY
+        snapshotFlow {
+            Triple(
+                cameraPositionState.position,
+                cameraPositionState.projection != null && !cameraPositionState.isMoving,
+                windowPxWidth,
+            )
+        }.collect { (position, settled, width) ->
+            val center = Coordinate(position.target.latitude, position.target.longitude)
+            if (settled ||
+                abs(position.zoom - windowZoom) > WINDOW_ZOOM_STEP ||
+                presenceWindow.value.spansTo(center) > WINDOW_STEP
+            ) {
+                val region =
+                    cameraPositionState.projection?.fullWidthBounds(width)?.toRegion()
+                        ?: return@collect
+                presenceWindow.value =
+                    region.copy(
+                        span =
+                            Span(
+                                region.span.latitudeDelta * WINDOW_SCALE,
+                                region.span.longitudeDelta * WINDOW_SCALE,
+                            ),
+                    )
+                windowZoom = position.zoom
+            }
+        }
+    }
+    val presence = rememberAnnotationPresence(annotations, presenceWindow)
+
     // Camera idle (movement stopped + projection ready) → feed the region + zoom to the reducer.
     LaunchedEffect(mapModel, cameraPositionState) {
         snapshotFlow {
-            // `position` is read for its subscription, not its value: `projection` is a plain
-            // getter over the map, not snapshot state, so this block re-runs only when something
-            // observable changes. `isMoving` alone is not enough — a programmatic `move()` (the
+            // `position` is read for its subscription, not its value: `projection` is observable
+            // only through the attached map (a `MutableState` in maps-compose 8.3.0, which the
+            // presence window above relies on), not through camera moves. `isMoving` alone is not enough — a programmatic `move()` (the
             // first location fix, "show on map", search) flips it true and back inside one frame,
             // the flow never re-reads, and the reducer keeps loading photos for wherever the map
             // used to be. `position` is what the map writes on every camera idle.
@@ -587,6 +618,9 @@ private val MenuPaddingH = 25.dp
 private val MenuGap = 10.dp
 private val SidebarMinWidth = 600.dp
 private const val CAMERA_SETTLE_MS = 100L
+private const val WINDOW_SCALE = 2.0
+private const val WINDOW_STEP = 0.125
+private const val WINDOW_ZOOM_STEP = 0.5f
 private val SidebarMinColumn = 200.dp
 private const val SIDEBAR_MAX_FRACTION = 0.6f
 

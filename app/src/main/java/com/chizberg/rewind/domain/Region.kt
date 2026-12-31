@@ -33,22 +33,16 @@ data class Region(
     val geoJsonCoordinates: List<List<Double>>
         get() = geoJsonPoints.map { listOf(it.longitude, it.latitude) }
 
-    /** This region with its span scaled ×[times] around the same center (viewport padding). */
-    fun expanded(times: Double): Region =
-        Region(
-            center = center,
-            span =
-                Span(
-                    latitudeDelta = (span.latitudeDelta * times).coerceAtMost(180.0),
-                    longitudeDelta = (span.longitudeDelta * times).coerceAtMost(360.0),
-                ),
-        )
-
-    /** Whether [coordinate] lies inside, with longitude measured across the antimeridian. */
-    fun contains(coordinate: Coordinate): Boolean {
-        if (abs(coordinate.latitude - center.latitude) > span.latitudeDelta / 2) return false
+    /** How far [coordinate] lies from the center, in spans along the farther axis. */
+    fun spansTo(coordinate: Coordinate): Double {
         // Wrapped longitude distance: |Δlon| folded into [0, 180] (the +540 keeps `%` positive).
         val lonDistance = abs((coordinate.longitude - center.longitude + 540.0) % 360.0 - 180.0)
-        return lonDistance <= span.longitudeDelta / 2
+        return maxOf(
+            abs(coordinate.latitude - center.latitude) / span.latitudeDelta,
+            lonDistance / span.longitudeDelta,
+        )
     }
+
+    /** Whether [coordinate] lies inside, with longitude measured across the antimeridian. */
+    fun contains(coordinate: Coordinate): Boolean = spansTo(coordinate) <= 0.5
 }

@@ -150,7 +150,13 @@ private fun Legend(
                             R.drawable.onboarding_demo,
                             BitmapFactory.Options().apply { inSampleSize = DEMO_SAMPLE_SIZE },
                         )
-                    icons.serverClusterBitmap(preview, tint, foreground, DEMO_CLUSTER_COUNT)
+                    icons.serverClusterBitmap(
+                        path = "onboarding_demo",
+                        thumbnail = preview,
+                        tint = tint,
+                        foreground = foreground,
+                        count = DEMO_CLUSTER_COUNT,
+                    )
                 },
             title = R.string.onboarding_cluster_of_images_title,
             description = R.string.onboarding_cluster_of_images_description,

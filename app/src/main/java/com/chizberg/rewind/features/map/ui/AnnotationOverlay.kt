@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LongState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.asImageBitmap
@@ -195,7 +196,14 @@ private fun AnnotationContent(
             val cluster = annotation.value
             val tint = scheme.color(cluster.preview.date.year, maxRange)
             val foreground = scheme.foreground(tint)
-            val (icon, final) = iconPipeline.clusterIcon(cluster, tint, foreground)
+            val placeholderFirst = remember { entry.animating }
+            val (icon, final) =
+                iconPipeline.clusterIcon(
+                    cluster,
+                    tint,
+                    foreground,
+                    placeholderFirst,
+                )
             icon?.let { AnnotationImage(entry, it, ready = final) }
         }
     }
@@ -209,7 +217,7 @@ private fun AnnotationImage(
     ready: Boolean = true,
 ) {
     SideEffect {
-        if (entry.onMap && entry.icon !== icon) {
+        if (entry.onMap && entry.icon != null && entry.icon !== icon) {
             entry.animating = true
             entry.startMs = -1
         }
