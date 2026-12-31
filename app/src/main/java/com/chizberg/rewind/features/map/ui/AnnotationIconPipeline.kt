@@ -31,13 +31,11 @@ import kotlinx.coroutines.withContext
  * recompositions plus a texture-upload spike on the RenderThread — the measured cause of the
  * dropped frames.
  *
- * Three, not the original ten: ten was tuned against a ~17ms frame, but the target devices run
- * 120Hz (8.3ms budget), and the M16 perf pass measured burst frames on a 120Hz release build at
- * 10–19ms of `Record View#draw()` — about 1–2ms per landing — plus a concurrent 10–15ms animation
- * phase. Three keeps the landing share near ~3–4ms. The wave stretches from ~10 to ~28 frames at
- * 120Hz (≈230ms — the length of the pop-in animation itself), which reads as a cascade, not a lag.
+ * Eight: three stretched a dense wave over ~230ms, which showed as pins popping in one after
+ * another. Only replacements (a cluster's preview over its placeholder) wait for the budget: an
+ * entry's first icon lands at once, the entry being invisible until its wave starts.
  */
-private const val LANDINGS_PER_FRAME = 3
+private const val LANDINGS_PER_FRAME = 8
 
 // Async systrace section spanning one cluster thumbnail's Coil fetch+decode (cookie = path hash).
 private const val TRACE_CLUSTER_FETCH = "Rewind:clusterFetch"
@@ -54,8 +52,8 @@ private const val TRACE_CLUSTER_FETCH = "Rewind:clusterFetch"
  *   icons are taken with a synchronous cache peek instead — no coroutine, no blank frame.
  * - Every icon **landing** (the write making a freshly drawn bitmap visible) costs main-thread
  *   work — a marker recomposition, a new painter, a texture upload on the RenderThread — and
- *   landings arrive in bursts. [LandingBudget] admits at most [LANDINGS_PER_FRAME] of them per
- *   frame, smearing bursts across frames instead of blowing one.
+ *   landings arrive in bursts. [LandingBudget] admits at most [LANDINGS_PER_FRAME] replacements
+ *   per frame, smearing bursts across frames instead of blowing one.
  * - The server-cluster icon is two-staged: the tint placeholder shows while Coil fetches the
  *   preview (at low quality, decoded straight down to [thumbnailTargetPx]), then the ringed
  *   thumbnail composite replaces it. The thumbnail's arrival deliberately does NOT touch the
@@ -90,20 +88,21 @@ class AnnotationIconPipeline(
 
     /**
      * The server-cluster icon: first the tint placeholder (synchronously when already cached),
-     * then the ringed thumbnail composite once Coil delivers the preview.
+     * then the ringed thumbnail composite once Coil delivers the preview. Paired with whether
+     * the icon is final: the composite has landed, or the preview fetch failed.
      */
     @Composable
     fun clusterIcon(
         cluster: ModelCluster,
         tint: RgbaColor,
         foreground: RgbaColor,
-    ): Bitmap? {
+    ): Pair<Bitmap?, Boolean> {
         val context = LocalContext.current
         val path = cluster.preview.imagePath
         // Stage 1 — the raw preview, keyed ONLY by what affects the fetch: a tint or count change
         // must repaint the badge, not re-download the image. (produceState's value retention
         // across key changes is fine here: a different path means a different marker entirely.)
-        val thumbnail by produceState<Bitmap?>(initialValue = null, path, thumbnailTargetPx) {
+        val fetch by produceState<Result<Bitmap?>?>(initialValue = null, path, thumbnailTargetPx) {
             value =
                 withContext(Dispatchers.Default) {
                     // Async systrace span (fetch + decode happen on Coil's own dispatchers, so a
@@ -126,7 +125,7 @@ class AnnotationIconPipeline(
                                 ?.image
                                 ?.toBitmap()
                                 ?.toSoftware()
-                        }.getOrNull()
+                        }
                     } finally {
                         Trace.endAsyncSection(TRACE_CLUSTER_FETCH, cookie)
                     }
@@ -142,15 +141,18 @@ class AnnotationIconPipeline(
                     icons.cachedServerClusterPlaceholder(tint, foreground, cluster.count),
                 )
             }
-        LaunchedEffect(thumbnail, tint, foreground, cluster.count) {
+        val final = remember(tint, foreground, cluster.count) { mutableStateOf(false) }
+        LaunchedEffect(fetch, tint, foreground, cluster.count) {
+            val thumbnail = fetch?.getOrNull()
             if (thumbnail == null && icon.value == null) {
                 land(icon) { icons.serverClusterBitmap(null, tint, foreground, cluster.count) }
             }
             if (thumbnail != null) {
                 land(icon) { icons.serverClusterBitmap(thumbnail, tint, foreground, cluster.count) }
             }
+            if (fetch != null) final.value = true
         }
-        return icon.value
+        return icon.value to final.value
     }
 
     /**
@@ -177,7 +179,7 @@ class AnnotationIconPipeline(
         draw: () -> Bitmap,
     ) {
         val bitmap = withContext(Dispatchers.Default) { draw() }
-        landings.awaitSlot()
+        if (state.value != null) landings.awaitSlot()
         state.value = bitmap
     }
 }

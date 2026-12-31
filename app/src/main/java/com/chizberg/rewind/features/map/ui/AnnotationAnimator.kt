@@ -41,23 +41,11 @@ private const val ANIM_DURATION_MS = 200
 private val EaseInOutCubic = CubicBezierEasing(0.42f, 0f, 0.58f, 1f)
 
 /**
- * At most this many NEW entries join the composition per frame. iOS composes a whole wave at once
- * (UIKit view churn is cheaper than a wave of Compose node creation); here the M16 perf pass
- * measured a wave landing as one 10–15ms animation phase — composition of every new marker in a
- * single frame — on an 8.3ms (120Hz) budget. Traced on-device: one admitted change costs ~0.25ms
- * of Recomposer/applyChanges, so eight additions plus sixteen updates stay near ~6ms worst-case; entries appear over a few frames instead, invisible behind the 0.01-scale pop-in start.
- * Exit starts stay immediate — they compose nothing new.
- */
-private const val ADDITIONS_PER_FRAME = 8
-
-/**
  * At most this many CHANGED values commit per frame. A zoom-level change rewrites nearly every
  * cluster's count/preview at once, and the resulting recomposition wave showed up in the M16 perf
- * pass as 9–18ms of `Compose:applyChanges` in one frame — the additions cap alone did not bound
- * it. Value recompositions reuse nodes (no graphicsLayer/node creation), so the per-frame cap is
- * looser than [ADDITIONS_PER_FRAME]; a stale badge for the 1–4 frames a big wave takes to drain
- * is invisible. Values that compare equal skip the write entirely — Compose would not invalidate
- * on them anyway, so they must not spend budget.
+ * pass as 9–18ms of `Compose:applyChanges` in one frame. A stale badge for the 1–4 frames a big
+ * wave takes to drain is invisible. Values that compare equal skip the write entirely — Compose
+ * would not invalidate on them anyway, so they must not spend budget.
  */
 private const val UPDATES_PER_FRAME = 16
 
@@ -67,6 +55,10 @@ private const val UPDATES_PER_FRAME = 16
 private const val CULL_SPAN_MULTIPLIER = 2.0
 
 private const val HANDOFF_MS = 300
+
+private const val WAVE_WAIT_MS = 150
+
+private const val EXIT_HOLD_MS = 50
 
 /**
  * One tracked annotation view: its stable [key], the latest model, its enter/exit animation
@@ -87,13 +79,15 @@ internal class PresenceEntry(
     /** Whether the entry is shrinking out; removed by the ticker once the shrink completes. */
     var exiting by mutableStateOf(false)
 
+    var ready = false
+
     /** Scale the current animation run started from (mid-flight reversals resume seamlessly). */
     var startScale = SUPER_SMALL
 
     /** Scale the current run is heading to: 1 entering/settled, [SUPER_SMALL] exiting. */
     var target = 1f
 
-    /** Frame time the current run started at; <0 = starts on the ticker's next frame. */
+    /** Frame time the current run started at; <0 = not started yet, the ticker starts it. */
     var startMs = -1L
 
     fun scaleAt(nowMs: Long): Float {
@@ -129,6 +123,8 @@ internal class AnnotationPresence {
 
     /** Last ticker frame time; every animating marker derives its scale from it in draw. */
     val frameTimeMs = mutableLongStateOf(0L)
+
+    var waveSince = -1L
 
     var nextZ = 0f
 
@@ -196,25 +192,20 @@ internal fun rememberAnnotationPresence(
             }
             entries.removeAll(dropped)
         }
-        // Admission: new entries and changed values drain over frames, capped per frame (see the
-        // constants' KDocs). If a new list lands mid-drain this effect is cancelled and restarted:
-        // not-yet-admitted keys count as "new"/"changed" again in the next reconcile — nothing is
-        // lost, and the next wave's values supersede the stale queue.
-        var addedIndex = 0
+        // New entries join at once, invisible at the pop-in start scale until their wave starts;
+        // changed values drain over frames (see UPDATES_PER_FRAME). If a new list lands mid-drain
+        // this effect is cancelled and restarted: not-yet-applied values count as "changed" again
+        // in the next reconcile — nothing is lost, and the next wave's values supersede them.
+        presence.entries.addAll(added)
         var updatedIndex = 0
-        while (addedIndex < added.size || updatedIndex < updated.size) {
+        while (updatedIndex < updated.size) {
             val updatedEnd = minOf(updatedIndex + UPDATES_PER_FRAME, updated.size)
             while (updatedIndex < updatedEnd) {
                 val (entry, value) = updated[updatedIndex]
                 entry.value = value
                 updatedIndex++
             }
-            val addedEnd = minOf(addedIndex + ADDITIONS_PER_FRAME, added.size)
-            if (addedIndex < addedEnd) {
-                presence.entries.addAll(added.subList(addedIndex, addedEnd))
-                addedIndex = addedEnd
-            }
-            if (addedIndex < added.size || updatedIndex < updated.size) withFrameMillis {}
+            if (updatedIndex < updated.size) withFrameMillis {}
         }
     }
     LaunchedEffect(presence) {
@@ -224,11 +215,35 @@ internal fun rememberAnnotationPresence(
                 withFrameMillis { now ->
                     trace("Rewind:tick") {
                         presence.frameTimeMs.longValue = now
+                        val pending =
+                            presence.entries.filter {
+                                it.startMs < 0 && it.startScale == SUPER_SMALL && !it.exiting
+                            }
+                        if (pending.isEmpty()) {
+                            presence.waveSince = -1
+                        } else if (presence.waveSince < 0) {
+                            presence.waveSince = now
+                        }
+                        val waveStarts =
+                            pending.isNotEmpty() &&
+                                (
+                                    pending.all { it.ready } ||
+                                        (
+                                            now - presence.waveSince >= WAVE_WAIT_MS &&
+                                                pending.all { it.icon != null }
+                                        )
+                                )
+                        if (waveStarts) presence.waveSince = -1
                         presence.entries.forEach { entry ->
                             if (!entry.animating) return@forEach
                             val elapsed = now - entry.startMs
                             when {
-                                entry.startMs < 0 -> entry.startMs = now
+                                entry.startMs < 0 ->
+                                    when {
+                                        entry.exiting -> entry.startMs = now + EXIT_HOLD_MS
+                                        entry.startScale > SUPER_SMALL -> entry.startMs = now
+                                        waveStarts && entry.icon != null -> entry.startMs = now
+                                    }
                                 entry.onMap -> if (elapsed >= HANDOFF_MS) entry.animating = false
                                 elapsed < ANIM_DURATION_MS -> Unit
                                 entry.exiting -> entry.animating = false

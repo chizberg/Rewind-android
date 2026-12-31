@@ -27,11 +27,13 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
@@ -528,9 +530,17 @@ fun RewindMap(
                 onShowList = { onShowList(state.currentRegionImages) },
             )
         } else {
+            val sheetImages by produceState(state.currentRegionImages, state.currentRegionImages) {
+                withFrameMillis {}
+                val wave = presence.entries.filter { it.animating && !it.onMap }
+                snapshotFlow {
+                    wave.none { it.animating && !it.onMap && it in presence.entries }
+                }.first { it }
+                value = state.currentRegionImages
+            }
             RegionImagesSheet(
                 detent = state.sheetDetent,
-                images = state.currentRegionImages,
+                images = sheetImages,
                 showsMapChrome = state.toolbarKind == ToolbarKind.Map,
                 isLoading = state.isLoading,
                 sorting = sorting,
@@ -590,8 +600,9 @@ private fun Projection.fullWidthBounds(width: Int): LatLngBounds {
 /**
  * One SDK marker per annotation, showing the icon its overlay view produced (see
  * [AnnotationOverlay]). The SDK owns hit-testing (bounds + z-order) and fires [onAnnotationClick]
- * on a tap; a drag begun on a marker is never claimed, so the map still pans. An exiting
- * annotation has no marker, so a tap reaches whatever lies beneath.
+ * on a tap; a drag begun on a marker is never claimed, so the map still pans. An annotation has a
+ * marker only from the end of its pop-in until its exit starts, so a tap during either animation
+ * reaches whatever lies beneath.
  */
 @Composable
 @GoogleMapComposable
@@ -614,13 +625,12 @@ private fun AnnotationMapMarker(
     clusterLabel: String,
     onAnnotationClick: (AnnotationValue) -> Unit,
 ) {
-    val icon = entry.icon
-    if (icon == null || entry.exiting) return
+    if (!entry.onMap) return
+    val icon = entry.icon ?: return
     val annotation = entry.value
     Marker(
         state = rememberUpdatedMarkerState(annotation.coordinate().toLatLng()),
         contentDescription = annotation.image?.title ?: clusterLabel,
-        alpha = if (entry.onMap) 1f else 0f,
         anchor = Offset(0.5f, 0.5f),
         icon = remember(icon) { BitmapDescriptorFactory.fromBitmap(icon) },
         rotation = annotation.image?.dir?.angleDegrees ?: 0f,
