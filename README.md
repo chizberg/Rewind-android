@@ -13,8 +13,8 @@ Vintage photos and paintings on the map, coloured by year · favorites · a phot
 a year-range selector · place search · comparing a place today against its past, through the camera
 or Google Street View · sharing and saving.
 
-Descriptions are shown as they come; translation is the one feature from the iOS app that has not
-been ported yet.
+Descriptions can be translated into your language with Google Translate, and black-and-white
+photos can be colorized on device.
 
 ### Screenshots
 
@@ -44,7 +44,13 @@ Android 12+ (minSdk 31).
 ### Setup
 
 1. Get two Google API keys: one for the Maps SDK for Android + Places (New), one for the REST APIs
-   (Street View metadata).
+   (Street View metadata, Cloud Translation).
 2. Put them in `local.properties` (gitignored) as `MAPS_API_KEY` and `GOOGLE_REST_API_KEY` — see
    `secrets.defaults.properties` for the placeholders the project builds with otherwise.
 3. Build and run.
+
+### License
+
+The code is under the [MIT license](LICENSE). Photos and paintings from PastVu, fonts, the
+colorization models and other third-party parts keep their own terms — see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
