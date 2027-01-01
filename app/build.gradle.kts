@@ -20,8 +20,8 @@ android {
         applicationId = "com.chizberg.rewind"
         minSdk = 31
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 3
+        versionName = "2.0"
 
         // Where the colorization graphs are served from (manifest.json + one zip per model). Not
         // a secret, so it rides as a Gradle property rather than through local.properties: pass

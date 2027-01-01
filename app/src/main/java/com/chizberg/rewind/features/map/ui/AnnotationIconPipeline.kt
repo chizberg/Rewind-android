@@ -1,17 +1,18 @@
 package com.chizberg.rewind.features.map.ui
 
+import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.platform.LocalContext
 import androidx.tracing.Trace
 import coil3.ImageLoader
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
@@ -54,11 +55,9 @@ private const val TRACE_CLUSTER_FETCH = "Rewind:clusterFetch"
  *   work — a marker recomposition, a new painter, a texture upload on the RenderThread — and
  *   landings arrive in bursts. [LandingBudget] admits at most [LANDINGS_PER_FRAME] replacements
  *   per frame, smearing bursts across frames instead of blowing one.
- * - The server-cluster icon is two-staged: the tint placeholder shows while Coil fetches the
- *   preview (at low quality, decoded straight down to [thumbnailTargetPx]), then the ringed
- *   thumbnail composite replaces it. The thumbnail's arrival deliberately does NOT touch the
- *   shown icon — resetting to the (pixel-identical) placeholder was a wasted extra landing per
- *   cluster in the perfetto capture.
+ * - The server-cluster icon is the ringed thumbnail composite, kept in [icons]' byte-bounded cache
+ *   so a returning cluster shows it at once. On a miss Coil delivers the preview (at low quality,
+ *   decoded straight down to [thumbnailTargetPx]) and the tint placeholder covers the wait.
  */
 class AnnotationIconPipeline(
     private val icons: AnnotationIconFactory,
@@ -87,73 +86,105 @@ class AnnotationIconPipeline(
             ?: producedIcon(tint, count) { icons.bubbleBitmap(tint, foreground, count) }
 
     /**
-     * The server-cluster icon: first the tint placeholder (synchronously when already cached),
-     * then the ringed thumbnail composite once Coil delivers the preview. Paired with whether
-     * the icon is final: the composite has landed, or the preview fetch failed.
+     * The server-cluster icon: the cached composite when there is one, otherwise the ringed
+     * thumbnail composite once Coil delivers the preview from its disk cache or the network. The
+     * tint placeholder shows meanwhile: from the start with [placeholderFirst], else only once the
+     * disk cache misses. Paired with whether the icon is final: the composite has landed, or the
+     * preview fetch failed.
      */
     @Composable
     fun clusterIcon(
         cluster: ModelCluster,
         tint: RgbaColor,
         foreground: RgbaColor,
+        placeholderFirst: Boolean,
     ): Pair<Bitmap?, Boolean> {
         val context = LocalContext.current
         val path = cluster.preview.imagePath
-        // Stage 1 — the raw preview, keyed ONLY by what affects the fetch: a tint or count change
-        // must repaint the badge, not re-download the image. (produceState's value retention
-        // across key changes is fine here: a different path means a different marker entirely.)
-        val fetch by produceState<Result<Bitmap?>?>(initialValue = null, path, thumbnailTargetPx) {
-            value =
-                withContext(Dispatchers.Default) {
-                    // Async systrace span (fetch + decode happen on Coil's own dispatchers, so a
-                    // synchronous section can't cover them); pairs by (name, cookie) in the trace.
-                    val cookie = path.hashCode()
-                    Trace.beginAsyncSection(TRACE_CLUSTER_FETCH, cookie)
-                    try {
-                        runCatching {
-                            val request =
-                                ImageRequest
-                                    .Builder(context)
-                                    .data(imageUrl(path, ImageQuality.Low))
-                                    .size(Size(thumbnailTargetPx, thumbnailTargetPx))
-                                    // Composited onto a software Canvas (serverClusterBitmap),
-                                    // which can't draw hardware bitmaps — decode straight to
-                                    // software instead of copying a hardware bitmap afterwards.
-                                    .allowHardware(false)
-                                    .build()
-                            (imageLoader.execute(request) as? SuccessResult)
-                                ?.image
-                                ?.toBitmap()
-                                ?.toSoftware()
-                        }
-                    } finally {
-                        Trace.endAsyncSection(TRACE_CLUSTER_FETCH, cookie)
-                    }
-                }
-        }
-        // Stage 2 — the shown icon. Deliberately NOT keyed by the thumbnail: its arrival must not
-        // reset the state back to the pixel-identical placeholder (a wasted landing). Tint/count
-        // changes DO reset it, so a stale badge is never shown; the cached-placeholder start lets
-        // markers with a known (tint, count) show instantly.
+        val composite =
+            remember(path, tint, foreground, cluster.count) {
+                icons.cachedServerCluster(path, tint, foreground, cluster.count)
+            }
         val icon =
-            remember(tint, foreground, cluster.count) {
+            remember(path, tint, foreground, cluster.count) {
                 mutableStateOf(
-                    icons.cachedServerClusterPlaceholder(tint, foreground, cluster.count),
+                    composite
+                        ?: icons
+                            .cachedServerCluster(null, tint, foreground, cluster.count)
+                            ?.takeIf { placeholderFirst },
                 )
             }
-        val final = remember(tint, foreground, cluster.count) { mutableStateOf(false) }
-        LaunchedEffect(fetch, tint, foreground, cluster.count) {
-            val thumbnail = fetch?.getOrNull()
-            if (thumbnail == null && icon.value == null) {
-                land(icon) { icons.serverClusterBitmap(null, tint, foreground, cluster.count) }
+        val final =
+            remember(path, tint, foreground, cluster.count) {
+                mutableStateOf(
+                    composite != null,
+                )
             }
-            if (thumbnail != null) {
-                land(icon) { icons.serverClusterBitmap(thumbnail, tint, foreground, cluster.count) }
-            }
-            if (fetch != null) final.value = true
+        LaunchedEffect(path, tint, foreground, cluster.count) {
+            if (final.value) return@LaunchedEffect
+            val placeholder =
+                suspend {
+                    if (icon.value == null) {
+                        land(
+                            icon,
+                        ) { icons.serverClusterBitmap(path, null, tint, foreground, cluster.count) }
+                    }
+                }
+            if (placeholderFirst) placeholder()
+            val thumbnail =
+                preview(context, path, network = false)
+                    ?: run {
+                        placeholder()
+                        preview(context, path, network = true)
+                    }
+            land(
+                icon,
+            ) { icons.serverClusterBitmap(path, thumbnail, tint, foreground, cluster.count) }
+            final.value = true
         }
         return icon.value to final.value
     }
+
+    /**
+     * The decoded preview at [thumbnailTargetPx], from Coil's disk cache or, with [network], from
+     * the network; null when it cannot be had. Coil's memory cache is skipped: the composite cache
+     * in [icons] holds the result.
+     */
+    private suspend fun preview(
+        context: Context,
+        path: String,
+        network: Boolean,
+    ): Bitmap? =
+        withContext(Dispatchers.Default) {
+            // Async systrace span (fetch + decode happen on Coil's own dispatchers, so a
+            // synchronous section can't cover them); pairs by (name, cookie) in the trace.
+            val cookie = path.hashCode()
+            Trace.beginAsyncSection(TRACE_CLUSTER_FETCH, cookie)
+            try {
+                val request =
+                    ImageRequest
+                        .Builder(context)
+                        .data(imageUrl(path, ImageQuality.Low))
+                        .size(Size(thumbnailTargetPx, thumbnailTargetPx))
+                        // Composited onto a software Canvas (serverClusterBitmap), which can't
+                        // draw hardware bitmaps — decode straight to software instead of copying
+                        // a hardware bitmap afterwards.
+                        .allowHardware(false)
+                        .memoryCachePolicy(CachePolicy.DISABLED)
+                        .networkCachePolicy(
+                            if (network) CachePolicy.ENABLED else CachePolicy.DISABLED,
+                        ).build()
+                runCatching {
+                    (
+                        imageLoader.execute(
+                            request,
+                        ) as? SuccessResult
+                    )?.image?.toBitmap()?.toSoftware()
+                }.getOrNull()
+            } finally {
+                Trace.endAsyncSection(TRACE_CLUSTER_FETCH, cookie)
+            }
+        }
 
     /**
      * A rasterized icon produced off the main thread and landed within the frame budget; null for

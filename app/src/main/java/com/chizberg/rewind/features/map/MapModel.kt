@@ -372,7 +372,6 @@ private fun applyRegion(
     )
     return state
         .copy(region = action.region, zoom = action.zoom, cameraZoom = action.cameraZoom)
-        .evictingFarAnnotations()
 }
 
 private fun deferLoading(

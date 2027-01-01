@@ -128,9 +128,7 @@ class MapModelTest {
                 makeMapModel(remote.asRemote, onLoadFailed = {}, scope = scope, now = { 0.0 })
 
             // 4 images in distinct cells around the region center (each below the local-cluster
-            // threshold) + a server cluster. Geography is coherent with the regions below: every
-            // annotation asserted to survive a region change must sit inside that region's
-            // eviction keep-window (×3 span) — the reducer now evicts far-off state.
+            // threshold) + a server cluster.
             val imagesA =
                 listOf(0 to 0, 0 to -1, -1 to 0, -1 to -1).mapIndexed { i, (dLat, dLon) ->
                     img(
@@ -189,12 +187,12 @@ class MapModelTest {
             assertEquals(imagesB.toSet(), model.state.value.imageValues)
             assertEquals(listOf(clusterB), model.state.value.clusterValues)
 
-            // Pan half a viewport at the same zoom: nothing visible is removed, new images append.
+            // Pan ten viewports away at the same zoom: nothing is removed, new images append.
             val imagesC =
                 (0 until 2).map {
                     img(
                         it + 200,
-                        cellLat = centerCellLat(12) + 4 + it,
+                        cellLat = centerCellLat(12) + 80 + it,
                         cellLon = centerCellLon(12) + 2,
                         zoom = 12,
                     )
@@ -202,7 +200,7 @@ class MapModelTest {
             remote.response = imagesC to emptyList()
             model(
                 MapAction.External.Map.RegionChanged(
-                    region(zoom = 12, latOffset = spanForZoom(12) / 2),
+                    region(zoom = 12, latOffset = spanForZoom(12) * 10),
                     zoom = 12,
                     cameraZoom = 12f,
                 ),
@@ -809,7 +807,7 @@ private fun imagesNearCenter(
 
 /**
  * A distinct server-side cluster per `id` (differs in preview cid, coordinate and count), placed
- * at the fixtures' region center so it survives eviction on the region changes it must outlive.
+ * at the fixtures' region center.
  */
 private fun serverCluster(id: Int): ModelCluster =
     ModelCluster(
