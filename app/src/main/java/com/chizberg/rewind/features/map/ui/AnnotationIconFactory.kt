@@ -16,12 +16,15 @@ import androidx.core.content.ContextCompat
 import androidx.tracing.trace
 import com.chizberg.rewind.R
 import com.chizberg.rewind.domain.RgbaColor
+import com.google.android.gms.maps.model.BitmapDescriptor
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.ceil
 import kotlin.math.min
 
 /**
- * Builds and caches the map's marker **bitmaps**. Android divergence from iOS's `MKAnnotationView`
+ * Builds and caches the map's marker icons: each [AnnotationIcon] is a bitmap plus the single
+ * map-marker descriptor every marker showing it shares. Android divergence from iOS's `MKAnnotationView`
  * subclasses: instead of live views that recolour themselves, we draw immutable `Bitmap`s on a
  * `Canvas`. The overlay then renders each as a plain `Image`; server-cluster thumbnails carry the
  * loaded photo.
@@ -53,11 +56,11 @@ class AnnotationIconFactory(
     private val density: Float,
 ) {
     private val cache =
-        object : LruCache<IconKey, Bitmap>(CACHE_BYTES) {
+        object : LruCache<IconKey, AnnotationIcon>(CACHE_BYTES) {
             override fun sizeOf(
                 key: IconKey,
-                value: Bitmap,
-            ): Int = value.allocationByteCount
+                value: AnnotationIcon,
+            ): Int = value.bitmap.allocationByteCount
         }
 
     /** Padding around the pin so its drop shadow isn't clipped at the bitmap edge. */
@@ -89,20 +92,20 @@ class AnnotationIconFactory(
      * comes from the single-path [R.drawable.ic_image_pin] asset (the iOS `imageAnnotationIcon.svg`,
      * merged to one path).
      */
-    fun pinBitmap(
+    fun pin(
         tint: RgbaColor,
         shadow: RgbaColor,
-    ): Bitmap =
+    ): AnnotationIcon =
         cached(IconKey(IconType.IMAGE, tint.argb, shadow.argb, 0)) {
             drawImagePin(tint, shadow).paddedToTapTarget()
         }
 
     /** A tinted capsule carrying a [count] — used for both local clusters and overlap bubbles. */
-    fun bubbleBitmap(
+    fun bubble(
         tint: RgbaColor,
         foreground: RgbaColor,
         count: Int,
-    ): Bitmap =
+    ): AnnotationIcon =
         cached(IconKey(IconType.BUBBLE, tint.argb, foreground.argb, count)) {
             drawPill(count.toString(), tint, foreground, PILL_TEXT_DP, PILL_PAD_H_DP, PILL_PAD_V_DP)
                 .paddedToTapTarget()
@@ -113,13 +116,13 @@ class AnnotationIconFactory(
      * translucent tint placeholder; the loaded image then snaps into the same frame. Both are
      * cached, the composite under the [path] of its preview.
      */
-    fun serverClusterBitmap(
+    fun serverCluster(
         path: String,
         thumbnail: Bitmap?,
         tint: RgbaColor,
         foreground: RgbaColor,
         count: Int,
-    ): Bitmap =
+    ): AnnotationIcon =
         cached(serverClusterKey(path.takeIf { thumbnail != null }, tint, foreground, count)) {
             drawServerCluster(thumbnail, tint, foreground, count)
         }
@@ -128,17 +131,17 @@ class AnnotationIconFactory(
     // coroutine (and a blank frame) on async production; a miss falls back to drawing off-main.
 
     /** The already-cached upright pin for the colours, or null. */
-    fun cachedPinBitmap(
+    fun cachedPin(
         tint: RgbaColor,
         shadow: RgbaColor,
-    ): Bitmap? = cache.get(IconKey(IconType.IMAGE, tint.argb, shadow.argb, 0))
+    ): AnnotationIcon? = cache.get(IconKey(IconType.IMAGE, tint.argb, shadow.argb, 0))
 
     /** The already-cached count capsule, or null. */
-    fun cachedBubbleBitmap(
+    fun cachedBubble(
         tint: RgbaColor,
         foreground: RgbaColor,
         count: Int,
-    ): Bitmap? = cache.get(IconKey(IconType.BUBBLE, tint.argb, foreground.argb, count))
+    ): AnnotationIcon? = cache.get(IconKey(IconType.BUBBLE, tint.argb, foreground.argb, count))
 
     /** The already-cached server-cluster composite for [path], or its placeholder for null. */
     fun cachedServerCluster(
@@ -146,7 +149,7 @@ class AnnotationIconFactory(
         tint: RgbaColor,
         foreground: RgbaColor,
         count: Int,
-    ): Bitmap? = cache.get(serverClusterKey(path, tint, foreground, count))
+    ): AnnotationIcon? = cache.get(serverClusterKey(path, tint, foreground, count))
 
     private fun serverClusterKey(
         path: String?,
@@ -161,14 +164,14 @@ class AnnotationIconFactory(
     private fun cached(
         key: IconKey,
         draw: () -> Bitmap,
-    ): Bitmap {
+    ): AnnotationIcon {
         cache.get(key)?.let { return it }
         // Single-flight per key: in a dense appearance wave many markers miss on the same icon
         // simultaneously — only the first caller draws, the rest wait briefly and read the cache.
         val lock = inFlight.computeIfAbsent(key) { Any() }
         synchronized(lock) {
             cache.get(key)?.let { return it }
-            return draw().also {
+            return AnnotationIcon(draw()).also {
                 cache.put(key, it)
                 inFlight.remove(key)
             }
@@ -377,9 +380,9 @@ class AnnotationIconFactory(
 
         const val PIN_W_DP = 20f
         const val PIN_H_DP = 26f
-        const val PIN_SHADOW_RADIUS_DP = 3.5f
-        const val PIN_SHADOW_DY_DP = 1.5f
-        const val PIN_SHADOW_ALPHA = 0.35
+        const val PIN_SHADOW_RADIUS_DP = 6f
+        const val PIN_SHADOW_DY_DP = 4f
+        const val PIN_SHADOW_ALPHA = 0.25
 
         // The 48dp Material touch target: the pin (20×26) and a small capsule are too small to tap,
         // and their map marker's bounds are the tappable area. Server clusters are 60dp already.
@@ -397,5 +400,13 @@ class AnnotationIconFactory(
         const val BADGE_TEXT_DP = 13f
         const val BADGE_PAD_H_DP = 5f
         const val BADGE_PAD_V_DP = 2.5f
+    }
+}
+
+class AnnotationIcon(
+    val bitmap: Bitmap,
+) {
+    val descriptor: BitmapDescriptor by lazy(LazyThreadSafetyMode.NONE) {
+        BitmapDescriptorFactory.fromBitmap(bitmap)
     }
 }

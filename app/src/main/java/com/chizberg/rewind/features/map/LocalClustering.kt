@@ -148,7 +148,7 @@ private fun applyIncremental(
                     ModelLocalCluster(
                         images = cluster.images + patch.images,
                         coordinate = cluster.coordinate,
-                        // fresh id — a grown cluster is a new annotation identity
+                        // fresh id, as on iOS; the map keys a local cluster by its cell
                     )
                 result[cell] = CellValue.Clustered(merged)
                 toAdd += AnnotationValue.LocalCluster(merged)

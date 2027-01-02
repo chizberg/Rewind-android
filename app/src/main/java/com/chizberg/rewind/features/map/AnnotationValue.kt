@@ -36,10 +36,11 @@ fun AnnotationValue.coordinate(): Coordinate =
         is AnnotationValue.LocalCluster -> value.coordinate
     }
 
-/** Stable per-annotation identity for Compose keying and presence tracking (mirrors iOS by-id reuse). */
+/** Stable per-annotation identity for Compose keying and presence tracking (local cluster by cell). */
 fun AnnotationValue.key(): String =
     when (this) {
         is AnnotationValue.Image -> "i:${value.cid}"
         is AnnotationValue.Cluster -> "c:${value.preview.cid}"
-        is AnnotationValue.LocalCluster -> "lc:${value.id}"
+        is AnnotationValue.LocalCluster ->
+            "lc:${value.coordinate.latitude},${value.coordinate.longitude}"
     }

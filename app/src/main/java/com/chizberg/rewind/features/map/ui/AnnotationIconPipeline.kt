@@ -71,9 +71,9 @@ class AnnotationIconPipeline(
     fun pinIcon(
         tint: RgbaColor,
         shadow: RgbaColor,
-    ): Bitmap? =
-        icons.cachedPinBitmap(tint, shadow)
-            ?: producedIcon(tint) { icons.pinBitmap(tint, shadow) }
+    ): AnnotationIcon? =
+        icons.cachedPin(tint, shadow)
+            ?: producedIcon(tint) { icons.pin(tint, shadow) }
 
     /** The count capsule of a local cluster. */
     @Composable
@@ -81,24 +81,21 @@ class AnnotationIconPipeline(
         tint: RgbaColor,
         foreground: RgbaColor,
         count: Int,
-    ): Bitmap? =
-        icons.cachedBubbleBitmap(tint, foreground, count)
-            ?: producedIcon(tint, count) { icons.bubbleBitmap(tint, foreground, count) }
+    ): AnnotationIcon? =
+        icons.cachedBubble(tint, foreground, count)
+            ?: producedIcon(tint, count) { icons.bubble(tint, foreground, count) }
 
     /**
      * The server-cluster icon: the cached composite when there is one, otherwise the ringed
-     * thumbnail composite once Coil delivers the preview from its disk cache or the network. The
-     * tint placeholder shows meanwhile: from the start with [placeholderFirst], else only once the
-     * disk cache misses. Paired with whether the icon is final: the composite has landed, or the
-     * preview fetch failed.
+     * thumbnail composite once Coil delivers the preview from its disk cache or the network, with
+     * the tint placeholder meanwhile.
      */
     @Composable
     fun clusterIcon(
         cluster: ModelCluster,
         tint: RgbaColor,
         foreground: RgbaColor,
-        placeholderFirst: Boolean,
-    ): Pair<Bitmap?, Boolean> {
+    ): AnnotationIcon? {
         val context = LocalContext.current
         val path = cluster.preview.imagePath
         val composite =
@@ -108,41 +105,19 @@ class AnnotationIconPipeline(
         val icon =
             remember(path, tint, foreground, cluster.count) {
                 mutableStateOf(
-                    composite
-                        ?: icons
-                            .cachedServerCluster(null, tint, foreground, cluster.count)
-                            ?.takeIf { placeholderFirst },
-                )
-            }
-        val final =
-            remember(path, tint, foreground, cluster.count) {
-                mutableStateOf(
-                    composite != null,
+                    composite ?: icons.cachedServerCluster(null, tint, foreground, cluster.count),
                 )
             }
         LaunchedEffect(path, tint, foreground, cluster.count) {
-            if (final.value) return@LaunchedEffect
-            val placeholder =
-                suspend {
-                    if (icon.value == null) {
-                        land(
-                            icon,
-                        ) { icons.serverClusterBitmap(path, null, tint, foreground, cluster.count) }
-                    }
-                }
-            if (placeholderFirst) placeholder()
+            if (composite != null) return@LaunchedEffect
+            if (icon.value == null) {
+                land(icon) { icons.serverCluster(path, null, tint, foreground, cluster.count) }
+            }
             val thumbnail =
-                preview(context, path, network = false)
-                    ?: run {
-                        placeholder()
-                        preview(context, path, network = true)
-                    }
-            land(
-                icon,
-            ) { icons.serverClusterBitmap(path, thumbnail, tint, foreground, cluster.count) }
-            final.value = true
+                preview(context, path, network = false) ?: preview(context, path, network = true)
+            land(icon) { icons.serverCluster(path, thumbnail, tint, foreground, cluster.count) }
         }
-        return icon.value to final.value
+        return icon.value
     }
 
     /**
@@ -166,7 +141,7 @@ class AnnotationIconPipeline(
                         .Builder(context)
                         .data(imageUrl(path, ImageQuality.Low))
                         .size(Size(thumbnailTargetPx, thumbnailTargetPx))
-                        // Composited onto a software Canvas (serverClusterBitmap), which can't
+                        // Composited onto a software Canvas (serverCluster), which can't
                         // draw hardware bitmaps — decode straight to software instead of copying
                         // a hardware bitmap afterwards.
                         .allowHardware(false)
@@ -197,21 +172,21 @@ class AnnotationIconPipeline(
     @Composable
     private fun producedIcon(
         vararg keys: Any?,
-        draw: () -> Bitmap,
-    ): Bitmap? {
-        val bitmap = remember(*keys) { mutableStateOf<Bitmap?>(null) }
-        LaunchedEffect(keys = keys) { land(bitmap, draw) }
-        return bitmap.value
+        draw: () -> AnnotationIcon,
+    ): AnnotationIcon? {
+        val icon = remember(*keys) { mutableStateOf<AnnotationIcon?>(null) }
+        LaunchedEffect(keys = keys) { land(icon, draw) }
+        return icon.value
     }
 
     /** Draws off-main, then commits the result once the per-frame landing budget grants a slot. */
     private suspend fun land(
-        state: MutableState<Bitmap?>,
-        draw: () -> Bitmap,
+        state: MutableState<AnnotationIcon?>,
+        draw: () -> AnnotationIcon,
     ) {
-        val bitmap = withContext(Dispatchers.Default) { draw() }
+        val icon = withContext(Dispatchers.Default) { draw() }
         if (state.value != null) landings.awaitSlot()
-        state.value = bitmap
+        state.value = icon
     }
 }
 

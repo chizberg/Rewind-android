@@ -1,8 +1,7 @@
 package com.chizberg.rewind.features.map.ui
 
-import android.graphics.Bitmap
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LongState
@@ -10,9 +9,17 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -48,7 +55,7 @@ import kotlin.math.roundToInt
  *
  * Enter/exit: [rememberAnnotationPresence] keeps a departed annotation composed until its shrink
  * finishes (Compose would otherwise drop it instantly, killing the exit animation). Identity is by
- * [AnnotationValue] key (image cid / server cluster cid / local cluster id) so annotations surviving
+ * [AnnotationValue] key (image cid / server cluster cid / local cluster cell) so annotations surviving
  * a reload keep their view and do **not** re-animate — mirroring iOS reusing views by identity.
  */
 @Composable
@@ -81,10 +88,14 @@ internal fun AnnotationOverlay(
         },
         modifier = modifier.fillMaxSize(),
     ) { measurables, constraints ->
-        val placed =
+        val animating =
             measurables.mapNotNull { measurable ->
                 val entry = measurable.layoutId as? PresenceEntry
                 if (entry?.animating == true) entry to measurable.measure(Constraints()) else null
+            }
+        val placed =
+            animating.sortedByDescending { (entry, _) ->
+                entry.value.coordinate().latitude
             }
         // Screen point where the map draws the camera target: horizontally centered, but raised by
         // half the bottom padding to match Google Maps' padded-viewport center.
@@ -147,7 +158,7 @@ private fun AnnotationMarker(
             .layoutId(entry)
             .presenceScale(entry, frameTimeMs),
     ) {
-        AnnotationContent(entry, annotation, scheme, maxRange, iconPipeline)
+        AnnotationContent(entry, annotation, scheme, maxRange, iconPipeline, frameTimeMs)
     }
 }
 
@@ -165,6 +176,7 @@ private fun AnnotationContent(
     scheme: GradientScheme,
     maxRange: IntRange,
     iconPipeline: AnnotationIconPipeline,
+    frameTimeMs: LongState,
 ) {
     when (annotation) {
         is AnnotationValue.Image -> {
@@ -173,7 +185,7 @@ private fun AnnotationContent(
             val foreground = scheme.foreground(tint)
             val angle = image.dir?.angleDegrees ?: 0f
             iconPipeline.pinIcon(tint, foreground)?.let {
-                AnnotationImage(entry, it, angle)
+                AnnotationImage(entry, it, frameTimeMs, angle)
             }
         }
 
@@ -188,7 +200,7 @@ private fun AnnotationContent(
                 )
             val foreground = scheme.foreground(tint)
             iconPipeline.bubbleIcon(tint, foreground, cluster.images.size)?.let {
-                AnnotationImage(entry, it)
+                AnnotationImage(entry, it, frameTimeMs)
             }
         }
 
@@ -196,15 +208,9 @@ private fun AnnotationContent(
             val cluster = annotation.value
             val tint = scheme.color(cluster.preview.date.year, maxRange)
             val foreground = scheme.foreground(tint)
-            val placeholderFirst = remember { entry.animating }
-            val (icon, final) =
-                iconPipeline.clusterIcon(
-                    cluster,
-                    tint,
-                    foreground,
-                    placeholderFirst,
-                )
-            icon?.let { AnnotationImage(entry, it, ready = final) }
+            iconPipeline.clusterIcon(cluster, tint, foreground)?.let {
+                AnnotationImage(entry, it, frameTimeMs)
+            }
         }
     }
 }
@@ -212,21 +218,55 @@ private fun AnnotationContent(
 @Composable
 private fun AnnotationImage(
     entry: PresenceEntry,
-    icon: Bitmap,
+    icon: AnnotationIcon,
+    frameTimeMs: LongState,
     angle: Float = 0f,
-    ready: Boolean = true,
 ) {
+    val from = remember(icon) { entry.icon?.takeIf { it !== icon } }
     SideEffect {
-        if (entry.onMap && entry.icon != null && entry.icon !== icon) {
-            entry.animating = true
-            entry.startMs = -1
+        if (from != null && entry.icon === from) {
+            entry.fadeFrom = from
+            entry.fadeStartMs = -1
+            if (entry.onMap) {
+                entry.animating = true
+                entry.startMs = -1
+            }
         }
         entry.icon = icon
-        entry.ready = ready
     }
-    Image(
-        bitmap = icon.asImageBitmap(),
-        contentDescription = null,
-        modifier = if (angle == 0f) Modifier else Modifier.rotate(angle),
+    val fading = from?.takeIf { entry.icon !== icon || entry.fadeFrom === it }
+    val shown = remember(icon) { icon.bitmap.asImageBitmap() }
+    val old = remember(fading) { fading?.bitmap?.asImageBitmap() }
+    val rotation = if (angle == 0f) Modifier else Modifier.rotate(angle)
+    Spacer(
+        rotation
+            .pixelSize(
+                maxOf(shown.width, old?.width ?: 0),
+                maxOf(shown.height, old?.height ?: 0),
+            ).graphicsLayer {
+                compositingStrategy =
+                    if (old == null) CompositingStrategy.Auto else CompositingStrategy.Offscreen
+            }.drawBehind {
+                val t = if (entry.fadeFrom == null) 1f else entry.fadeAt(frameTimeMs.longValue)
+                drawImage(shown, centered(shown), alpha = t)
+                if (old != null && t < 1f) {
+                    drawImage(old, centered(old), alpha = 1f - t, blendMode = BlendMode.Plus)
+                }
+            },
     )
 }
+
+private fun Modifier.pixelSize(
+    width: Int,
+    height: Int,
+): Modifier =
+    layout { measurable, _ ->
+        val placeable = measurable.measure(Constraints.fixed(width, height))
+        layout(width, height) { placeable.place(0, 0) }
+    }
+
+private fun DrawScope.centered(image: ImageBitmap): Offset =
+    Offset(
+        (size.width.toInt() / 2 - image.width / 2).toFloat(),
+        (size.height.toInt() / 2 - image.height / 2).toFloat(),
+    )

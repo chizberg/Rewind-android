@@ -41,11 +41,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
@@ -82,7 +84,6 @@ import com.chizberg.rewind.ui.isCompactHeight
 import com.chizberg.rewind.ui.verticalHingeStart
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.Projection
-import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
@@ -117,6 +118,8 @@ private const val INITIAL_ZOOM = 3f
 
 // Server-cluster thumbnail render size in dp (mirrors AnnotationIconFactory's 60dp frame).
 private const val SERVER_CLUSTER_DP = 60f
+
+private val MapOverscan = 120.dp
 
 // How much a cluster tap zooms in, centred on the cluster (iOS MapModel: `currentZoom + 1`).
 private const val CLUSTER_ZOOM_STEP = 1f
@@ -172,6 +175,7 @@ fun RewindMap(
     LaunchedEffect(showsSidebar) { mapModel(MapAction.External.WindowSizeChanged(showsSidebar)) }
     val menuEndPadding = if (isCompactHeight) TopBarPadding else MenuPaddingH
     val density = localDensity.density
+    val overscanPx = with(localDensity) { MapOverscan.roundToPx() }
     val context = LocalContext.current
     // All icon rasterization and delivery machinery (Android-only, see AnnotationIconPipeline).
     val iconPipeline =
@@ -185,9 +189,15 @@ fun RewindMap(
         }
     val maxRange = state.filters.imageKind.maxRange
     val windowPxWidth by rememberUpdatedState(windowPx.width)
-    val presenceWindow = remember { mutableStateOf(Region(state.region.center, Span(0.0, 0.0))) }
+    val windowPxHeight by rememberUpdatedState(windowPx.height)
+    val presenceWindow =
+        remember {
+            val empty = Region(state.region.center, Span(0.0, 0.0))
+            mutableStateOf(PresenceWindow(empty, empty))
+        }
     LaunchedEffect(cameraPositionState) {
         var windowZoom = Float.NEGATIVE_INFINITY
+        var windowCenter = Coordinate(0.0, 0.0)
         snapshotFlow {
             Triple(
                 cameraPositionState.position,
@@ -198,20 +208,16 @@ fun RewindMap(
             val center = Coordinate(position.target.latitude, position.target.longitude)
             if (settled ||
                 abs(position.zoom - windowZoom) > WINDOW_ZOOM_STEP ||
-                presenceWindow.value.spansTo(center) > WINDOW_STEP
+                Region(windowCenter, presenceWindow.value.screen.span).spansTo(center) > WINDOW_STEP
             ) {
-                val region =
-                    cameraPositionState.projection?.fullWidthBounds(width)?.toRegion()
-                        ?: return@collect
+                val projection = cameraPositionState.projection ?: return@collect
                 presenceWindow.value =
-                    region.copy(
-                        span =
-                            Span(
-                                region.span.latitudeDelta * WINDOW_SCALE,
-                                region.span.longitudeDelta * WINDOW_SCALE,
-                            ),
+                    PresenceWindow(
+                        projection.fullWidthBounds(width, overscanPx).toRegion(),
+                        projection.screenBounds(width, windowPxHeight, overscanPx).toRegion(),
                     )
                 windowZoom = position.zoom
+                windowCenter = center
             }
         }
     }
@@ -230,7 +236,7 @@ fun RewindMap(
             if (cameraPositionState.isMoving) {
                 null
             } else {
-                cameraPositionState.projection?.fullWidthBounds(windowPxWidth)
+                cameraPositionState.projection?.fullWidthBounds(windowPxWidth, overscanPx)
             }
         }.filterNotNull()
             .distinctUntilChanged()
@@ -361,25 +367,28 @@ fun RewindMap(
             // controls never arrive here at all, since they are siblings drawn above the map, which
             // is exactly the isolation iOS gets from attaching the recognizer to `MKMapView`.
             modifier =
-                Modifier.fillMaxSize().pointerInput(mapModel) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            val change = event.changes.firstOrNull { it.pressed }
-                            if (event.type == PointerEventType.Move && change != null) {
-                                mapModel(
-                                    MapAction.External.Map.UserDragged(
-                                        touchY =
-                                            change.position.y
-                                                .toDp()
-                                                .value,
-                                        viewportHeight = (size.height.toDp() - tabBarInset).value,
-                                    ),
-                                )
+                Modifier
+                    .fillMaxSize()
+                    .pointerInput(mapModel) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val change = event.changes.firstOrNull { it.pressed }
+                                if (event.type == PointerEventType.Move && change != null) {
+                                    mapModel(
+                                        MapAction.External.Map.UserDragged(
+                                            touchY =
+                                                change.position.y
+                                                    .toDp()
+                                                    .value,
+                                            viewportHeight =
+                                                (size.height.toDp() - tabBarInset).value,
+                                        ),
+                                    )
+                                }
                             }
                         }
-                    }
-                },
+                    }.overscan(MapOverscan),
             cameraPositionState = cameraPositionState,
             // Base map tiles follow the system theme, like MapKit on iOS. Driven off the same
             // `isSystemInDarkTheme()` signal as the Compose theme (rather than the SDK's own
@@ -392,7 +401,13 @@ fun RewindMap(
                 },
             // Keep the Google logo and any attribution above the region sheet. The same
             // inset is handed to the overlay so its marker placement matches the map's target.
-            contentPadding = PaddingValues(start = mapStartPadding, bottom = mapBottomPadding),
+            contentPadding =
+                PaddingValues(
+                    start = mapStartPadding + MapOverscan,
+                    top = MapOverscan,
+                    end = MapOverscan,
+                    bottom = mapBottomPadding + MapOverscan,
+                ),
             // The blue dot (iOS `showsUserLocation = true`). Strictly tied to the granted flag:
             // switching it on without the permission throws SecurityException. The base style comes
             // straight off the state (iOS pokes the live map view with `applyMapType` instead).
@@ -618,17 +633,44 @@ private val MenuPaddingH = 25.dp
 private val MenuGap = 10.dp
 private val SidebarMinWidth = 600.dp
 private const val CAMERA_SETTLE_MS = 100L
-private const val WINDOW_SCALE = 2.0
-private const val WINDOW_STEP = 0.125
+private const val WINDOW_STEP = 0.25
 private const val WINDOW_ZOOM_STEP = 0.5f
 private val SidebarMinColumn = 200.dp
 private const val SIDEBAR_MAX_FRACTION = 0.6f
 
-private fun Projection.fullWidthBounds(width: Int): LatLngBounds {
+private fun Modifier.overscan(margin: Dp): Modifier =
+    layout { measurable, constraints ->
+        val px = margin.roundToPx()
+        val placeable =
+            measurable.measure(
+                Constraints.fixed(constraints.maxWidth + 2 * px, constraints.maxHeight + 2 * px),
+            )
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placeable.place(-px, -px)
+        }
+    }
+
+private fun Projection.screenBounds(
+    width: Int,
+    height: Int,
+    inset: Int,
+): LatLngBounds =
+    LatLngBounds(
+        fromScreenLocation(Point(inset, inset + height)),
+        fromScreenLocation(Point(inset + width, inset)),
+    )
+
+private fun Projection.fullWidthBounds(
+    width: Int,
+    inset: Int,
+): LatLngBounds {
     val visible = visibleRegion.latLngBounds
     val top = toScreenLocation(visible.northeast).y
     val bottom = toScreenLocation(visible.southwest).y
-    return LatLngBounds(fromScreenLocation(Point(0, bottom)), fromScreenLocation(Point(width, top)))
+    return LatLngBounds(
+        fromScreenLocation(Point(inset, bottom)),
+        fromScreenLocation(Point(inset + width, top)),
+    )
 }
 
 /**
@@ -666,9 +708,9 @@ private fun AnnotationMapMarker(
         state = rememberUpdatedMarkerState(annotation.coordinate().toLatLng()),
         contentDescription = annotation.image?.title ?: clusterLabel,
         anchor = Offset(0.5f, 0.5f),
-        icon = remember(icon) { BitmapDescriptorFactory.fromBitmap(icon) },
+        icon = icon.descriptor,
         rotation = annotation.image?.dir?.angleDegrees ?: 0f,
-        zIndex = entry.z,
+        zIndex = -annotation.coordinate().latitude.toFloat(),
         onClick = {
             onAnnotationClick(annotation)
             true
