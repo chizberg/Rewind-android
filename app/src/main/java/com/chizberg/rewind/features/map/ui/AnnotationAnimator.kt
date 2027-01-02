@@ -12,7 +12,6 @@
  */
 package com.chizberg.rewind.features.map.ui
 
-import android.graphics.Bitmap
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,13 +55,17 @@ private const val UPDATES_PER_FRAME = 16
 
 private const val HANDOFF_MS = 300
 
-private const val WAVE_WAIT_MS = 150
+private const val FADE_MS = 250
 
 private const val EXIT_HOLD_MS = 50
 
+private const val ENTER_SCALE = 3.0
+
+private const val KEEP_SCALE = 4.0
+
 /**
  * One tracked annotation view: its stable [key], the latest model, its enter/exit animation
- * state, and its [icon], [onMap] visibility and [z] for the map marker. Snapshot state is what
+ * state, and its [icon] and [onMap] visibility for the map marker. Snapshot state is what
  * composition, layout or the ticker's sleep reads; the rest are plain fields touched solely on
  * the main thread by the reconciler and the ticker.
  */
@@ -70,17 +73,17 @@ internal class PresenceEntry(
     val key: String,
     value: AnnotationValue,
 ) {
-    val z = key.hashCode().toFloat()
-
     var value by mutableStateOf(value)
     var animating by mutableStateOf(true)
     var onMap by mutableStateOf(false)
-    var icon by mutableStateOf<Bitmap?>(null)
+    var icon by mutableStateOf<AnnotationIcon?>(null)
+
+    var fadeFrom by mutableStateOf<AnnotationIcon?>(null)
+
+    var fadeStartMs = -1L
 
     /** Whether the entry is shrinking out; removed by the ticker once the shrink completes. */
     var exiting by mutableStateOf(false)
-
-    var ready = false
 
     /** Scale the current animation run started from (mid-flight reversals resume seamlessly). */
     var startScale = SUPER_SMALL
@@ -115,10 +118,25 @@ internal class PresenceEntry(
         onMap = true
     }
 
+    fun fadeAt(nowMs: Long): Float =
+        if (fadeStartMs < 0) 0f else ((nowMs - fadeStartMs).toFloat() / FADE_MS).coerceIn(0f, 1f)
+
     fun needsFrames(nowMs: Long): Boolean =
-        animating &&
+        fadeFrom != null ||
+            animating &&
             (exiting || icon != null || startMs < 0 || nowMs - startMs < ANIM_DURATION_MS)
 }
+
+internal data class PresenceWindow(
+    val screen: Region,
+    val shown: Region,
+) {
+    val enter = screen.scaled(ENTER_SCALE)
+    val keep = screen.scaled(KEEP_SCALE)
+}
+
+private fun Region.scaled(factor: Double) =
+    copy(span = Span(span.latitudeDelta * factor, span.longitudeDelta * factor))
 
 /**
  * The overlay's annotation bookkeeping: the composed [entries] (including ones still shrinking
@@ -131,8 +149,6 @@ internal class AnnotationPresence {
     /** Last ticker frame time; every animating marker derives its scale from it in draw. */
     val frameTimeMs = mutableLongStateOf(0L)
 
-    var waveSince = -1L
-
     var dataKeys = emptySet<String>()
 
     fun needsFrames() = entries.any { it.needsFrames(frameTimeMs.longValue) }
@@ -140,12 +156,11 @@ internal class AnnotationPresence {
 
 /**
  * Reconciles the [annotations] inside [window] into a presence list that also holds annotations
- * that have left the source but are still animating out. The screen is the middle of [window],
- * [window] being twice its span. Keys new to [annotations] that land on screen enter from
- * [SUPER_SMALL]; every other key joins the map at once, since it was either seen before or
- * arrives off-screen. Keys that only left [window] are dropped instantly; keys gone from
- * [annotations] begin their shrink if on screen and are dropped otherwise. A key that reappears
- * mid-exit reverses and grows back.
+ * that have left the source but are still animating out. Keys join inside the window's enter
+ * region: keys new to [annotations] that land on screen enter from [SUPER_SMALL]; every other key
+ * joins the map at once, since it was either seen before or arrives off-screen. Keys that only
+ * left the keep region are dropped instantly; keys gone from [annotations] begin their shrink if
+ * on screen and are dropped otherwise. A key that reappears mid-exit reverses and grows back.
  *
  * The single ticker below sleeps until something animates, then stamps [AnnotationPresence
  * .frameTimeMs], starts pending runs, hands finished appears over to the map, and removes
@@ -154,17 +169,20 @@ internal class AnnotationPresence {
 @Composable
 internal fun rememberAnnotationPresence(
     annotations: List<AnnotationValue>,
-    window: State<Region>,
+    window: State<PresenceWindow>,
 ): AnnotationPresence {
     val presence = remember { AnnotationPresence() }
     val keys = remember(annotations) { lazy { annotations.mapTo(HashSet()) { it.key() } } }
     val source by
-        produceState<Triple<List<AnnotationValue>, Set<String>, Region>?>(null, annotations) {
+        produceState<Triple<List<AnnotationValue>, Set<String>, PresenceWindow>?>(
+            null,
+            annotations,
+        ) {
             snapshotFlow { window.value }.collect { current ->
                 value =
                     withContext(Dispatchers.Default) {
                         Triple(
-                            annotations.filter { current.contains(it.coordinate()) },
+                            annotations.filter { current.keep.contains(it.coordinate()) },
                             keys.value,
                             current,
                         )
@@ -172,30 +190,29 @@ internal fun rememberAnnotationPresence(
             }
         }
     LaunchedEffect(source) {
-        val (visible, dataKeys, window) = source ?: return@LaunchedEffect
+        val (kept, dataKeys, window) = source ?: return@LaunchedEffect
         val added = mutableListOf<PresenceEntry>()
         val updated = mutableListOf<Pair<PresenceEntry, AnnotationValue>>()
         trace("Rewind:reconcile") {
             val entries = presence.entries
             val now = presence.frameTimeMs.longValue
-            val incoming = visible.associateBy { it.key() }
+            val incoming = kept.associateBy { it.key() }
             val existingByKey = entries.associateBy { it.key }
-            val screen =
-                window.copy(
-                    span = Span(window.span.latitudeDelta / 2, window.span.longitudeDelta / 2),
-                )
+            val shown = window.shown
             val knownKeys = presence.dataKeys
             presence.dataKeys = dataKeys
             incoming.forEach { (key, value) ->
                 val existing = existingByKey[key]
                 when {
                     existing == null ->
-                        added +=
-                            PresenceEntry(key, value).apply {
-                                if (key in knownKeys || !screen.contains(value.coordinate())) {
-                                    settle()
+                        if (window.enter.contains(value.coordinate())) {
+                            added +=
+                                PresenceEntry(key, value).apply {
+                                    if (key in knownKeys || !shown.contains(value.coordinate())) {
+                                        settle()
+                                    }
                                 }
-                            }
+                        }
                     existing.exiting -> {
                         // Rare reversal (key came back mid-shrink) — cheap, applied immediately
                         // so the regrow starts this frame, not whenever the queue drains.
@@ -209,7 +226,11 @@ internal fun rememberAnnotationPresence(
             val dropped = mutableListOf<PresenceEntry>()
             entries.forEach { entry ->
                 if (incoming.containsKey(entry.key)) return@forEach
-                if (entry.key !in dataKeys && screen.contains(entry.value.coordinate())) {
+                val waiting = entry.startMs < 0 && entry.startScale == SUPER_SMALL
+                if (entry.key !in dataKeys &&
+                    !waiting &&
+                    shown.contains(entry.value.coordinate())
+                ) {
                     if (!entry.exiting) {
                         entry.exiting = true
                         entry.onMap = false
@@ -248,22 +269,18 @@ internal fun rememberAnnotationPresence(
                             presence.entries.filter {
                                 it.startMs < 0 && it.startScale == SUPER_SMALL && !it.exiting
                             }
-                        if (pending.isEmpty()) {
-                            presence.waveSince = -1
-                        } else if (presence.waveSince < 0) {
-                            presence.waveSince = now
-                        }
                         val waveStarts =
                             pending.isNotEmpty() &&
-                                (
-                                    pending.all { it.ready } ||
-                                        (
-                                            now - presence.waveSince >= WAVE_WAIT_MS &&
-                                                pending.all { it.icon != null }
-                                        )
-                                )
-                        if (waveStarts) presence.waveSince = -1
+                                pending.all { it.icon != null } &&
+                                presence.entries.none { it.exiting }
                         presence.entries.forEach { entry ->
+                            if (entry.fadeFrom != null) {
+                                if (entry.fadeStartMs < 0) {
+                                    entry.fadeStartMs = now
+                                } else if (now - entry.fadeStartMs >= FADE_MS) {
+                                    entry.fadeFrom = null
+                                }
+                            }
                             if (!entry.animating) return@forEach
                             val elapsed = now - entry.startMs
                             when {

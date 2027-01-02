@@ -129,14 +129,14 @@ private fun Legend(
 
     Column(verticalArrangement = Arrangement.spacedBy(CardSpacing)) {
         LegendCard(
-            icon = remember(icons, tint, foreground) { icons.pinBitmap(tint, foreground) },
+            icon = remember(icons, tint, foreground) { icons.pin(tint, foreground).bitmap },
             title = R.string.onboarding_single_image_title,
             description = R.string.onboarding_single_image_description,
         )
         LegendCard(
             icon =
                 remember(icons, tint, foreground) {
-                    icons.bubbleBitmap(tint, foreground, DEMO_GROUP_COUNT)
+                    icons.bubble(tint, foreground, DEMO_GROUP_COUNT).bitmap
                 },
             title = R.string.onboarding_group_of_images_title,
             description = R.string.onboarding_group_of_images_description,
@@ -150,13 +150,14 @@ private fun Legend(
                             R.drawable.onboarding_demo,
                             BitmapFactory.Options().apply { inSampleSize = DEMO_SAMPLE_SIZE },
                         )
-                    icons.serverClusterBitmap(
-                        path = "onboarding_demo",
-                        thumbnail = preview,
-                        tint = tint,
-                        foreground = foreground,
-                        count = DEMO_CLUSTER_COUNT,
-                    )
+                    icons
+                        .serverCluster(
+                            path = "onboarding_demo",
+                            thumbnail = preview,
+                            tint = tint,
+                            foreground = foreground,
+                            count = DEMO_CLUSTER_COUNT,
+                        ).bitmap
                 },
             title = R.string.onboarding_cluster_of_images_title,
             description = R.string.onboarding_cluster_of_images_description,

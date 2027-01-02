@@ -20,7 +20,7 @@ android {
         applicationId = "com.chizberg.rewind"
         minSdk = 31
         targetSdk = 36
-        versionCode = 3
+        versionCode = 4
         versionName = "2.0"
 
         // Where the colorization graphs are served from (manifest.json + one zip per model). Not
